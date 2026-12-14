@@ -255,7 +255,7 @@ async function run(){
 }
 
 function renderCats(){
- $('cats').innerHTML=SOURCES.map(s=>`<button type="button" class="cat${state.errors[s.key]?' err':''}" data-k="${s.key}" aria-pressed="${!!state.enabled[s.key]}" title="${state.errors[s.key]?'Error: '+esc(state.errors[s.key]):'Show or hide'}"><span class="dot" style="background:${s.color}"></span>${s.label} <span class="n">${state.errors[s.key]?'!':(state.counts[s.key]??'…')}</span></button>`).join('');
+ $('cats').innerHTML=SOURCES.map(s=>`<button type="button" class="cat${state.errors[s.key]?' err':''}" data-k="${s.key}" aria-pressed="${!!state.enabled[s.key]}" title="${state.errors[s.key]?'Error: '+esc(state.errors[s.key]):'Show or hide'}"><span class="dot" style="background:${s.color}"></span>${s.label} <span class="n">${state.errors[s.key]?'!':(state.counts[s.key]??'')}</span></button>`).join('');
  for(const b of $('cats').children)b.onclick=()=>{const k=b.dataset.k;state.enabled[k]=!state.enabled[k];save();renderCats();render()};
 }
 
