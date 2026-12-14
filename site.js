@@ -29,7 +29,8 @@ window.YYC_SHARE={params,
 
 const css=`:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 :root[data-theme=light] .leaflet-tile{filter:none!important}
-nav.tabs{align-items:center}
+nav.tabs{align-items:center;gap:2px 4px!important}
+nav.tabs a{padding:6px 11px!important;font-size:14px!important}
 .sitetools{margin-left:auto;display:flex;gap:6px}
 .sitetools button{font:inherit;font-size:14px;font-weight:700;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;text-transform:capitalize}
 .sitetools button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}

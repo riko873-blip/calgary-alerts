@@ -13,22 +13,30 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="base.css">
 <style>
-.lay{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
-.lvl{margin-bottom:18px}
-.lvl>h2{font-size:15px;color:var(--mute);margin:0 0 8px;letter-spacing:.02em}
-.reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.rep{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:5px solid var(--c)}
-.rep img,.rep .ph{width:92px;height:116px;object-fit:cover;border-radius:10px;background:var(--sea);display:grid;place-items:center;font-size:34px;font-weight:800;color:var(--mute)}
+.lay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}}
+.reps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.reps{grid-template-columns:minmax(0,1fr)}}
+.rep{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;border-top:5px solid var(--c);align-content:start}
+.rep img,.rep .ph{width:76px;height:96px;object-fit:cover;border-radius:10px;background:var(--sea);display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--mute)}
+.rep .lv{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
 .rep .role{font-size:13px;font-weight:800;color:var(--c);text-transform:capitalize}
-.rep .nm{font-size:20px;font-weight:800;line-height:1.15;margin:2px 0}
+.rep .nm{font-size:19px;font-weight:800;line-height:1.15;margin:1px 0}
 .rep .dist{font-size:14px;color:var(--mute)}
-.rep .party{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
-.rep .ct{font-size:14px;margin-top:8px;display:grid;gap:3px}
+.rep .party{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
+.rep .ct{font-size:14px;margin-top:6px;display:grid;gap:2px}
 .rep .ct a{color:var(--accent);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
 .rep .ct span{color:var(--mute)}
-.rep .links{margin-top:8px}.rep .links a{font-size:13px}
-#map{height:420px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+.rep .links{margin-top:6px}.rep .links a{font-size:13px}
+.rep .ct .off{font-size:13px}
+#map{height:min(calc(100vh - 120px),620px);min-height:360px;border-radius:14px;border:1px solid var(--line)}
+.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.bchips button{min-height:34px;font-size:14px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.bchips button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.bchips button[aria-pressed=false]{opacity:.55}
+.bchips i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.lay>div:last-child{position:sticky;top:12px}
+@media(max-width:1100px){.lay>div:last-child{position:static;order:-1}}
 </style>
 </head>
 <body>
@@ -42,7 +50,7 @@
 </div></header>
 <main class="wrap">
  <p class="status" id="status">Enter an address to see who represents it.</p>
- <div class="lay"><div id="out"></div><div><div id="map" role="region" aria-label="Map of your City ward"></div><p class="note">The shaded area is your City ward.</p></div></div>
+ <div class="lay"><div id="out"></div><div><div class="bchips" id="bchips" hidden></div><div id="map" role="region" aria-label="Map of electoral boundaries"></div><p class="note" id="bnote">Pick a boundary above the map to see it.</p></div></div>
 </main>
 <footer class="wrap">Data: <a href="https://represent.opennorth.ca/" target="_blank" rel="noopener">Represent by Open North</a> (councillors, MLAs and MPs, compiled from official sources), City of Calgary Open Data (Ward Boundaries). Map © OpenStreetMap contributors. Not an official government product. Check the official sites for the latest contact details.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -53,18 +61,32 @@ const map=L.map('map').setView([51.045,-114.065],10);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
 const LV=[
- {k:'City',t:'City of Calgary',c:'#d6127e',m:r=>/calgary city council/i.test(r.representative_set_name),order:r=>/mayor/i.test(r.elected_office)?1:0},
+ {k:'City',t:'City Hall',c:'#d6127e',m:r=>/calgary city council/i.test(r.representative_set_name),order:r=>/mayor/i.test(r.elected_office)?1:0},
  {k:'Prov',t:'Province of Alberta',c:'#1565c0',m:r=>/legislative assembly of alberta/i.test(r.representative_set_name)},
- {k:'Fed',t:'Government of Canada',c:'#c62828',m:r=>/house of commons/i.test(r.representative_set_name)}];
+ {k:'Fed',t:'Parliament of Canada',c:'#c62828',m:r=>/house of commons/i.test(r.representative_set_name)}];
 const tel=t=>t?`<a href="tel:${esc(t.replace(/[^\d+]/g,''))}">${esc(t.replace(/^1\s/,''))}</a>`:'';
-let runId=0;
+let runId=0,bstate={};const bLayers={},bCache={};
+async function shape(b){if(b.geo)return b.geo;if(!b.path)return null;if(bCache[b.path])return bCache[b.path];
+ let g=null;try{const r=await fetch('api/boundary?path='+encodeURIComponent(b.path));if(r.ok)g=await r.json()}catch(e){}
+ if(!g){try{const r=await fetch('https://represent.opennorth.ca'+b.path+'simple_shape');if(r.ok)g=await r.json()}catch(e){}}
+ return bCache[b.path]=g}
+async function drawB(){const {B,on,p,id}=bstate;if(!B)return;
+ $('bchips').hidden=false;$('bchips').innerHTML=B.map(b=>`<button type="button" data-k="${b.k}" aria-pressed="${!!on[b.k]}" style="--c:${b.c}"><i></i>${esc(b.t)}</button>`).join('');
+ for(const btn of $('bchips').children)btn.onclick=()=>{on[btn.dataset.k]=!on[btn.dataset.k];drawB()};
+ for(const k in bLayers){bLayers[k].remove();delete bLayers[k]}
+ const shown=B.filter(b=>on[b.k]);let bounds=null;
+ for(const b of shown){const g=await shape(b);if(id!==runId||!bstate.on[b.k])continue;if(!g)continue;
+  const lyr=L.geoJSON(g,{style:{color:b.c,weight:2.5,fillColor:b.c,fillOpacity:.07},interactive:false}).addTo(map);bLayers[b.k]=lyr;
+  const bb=lyr.getBounds();bounds=bounds?bounds.extend(bb):L.latLngBounds(bb.getSouthWest(),bb.getNorthEast())}
+ if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[12,12]});
+ $('bnote').innerHTML=shown.length?shown.map(b=>`<span style="color:${b.c};font-weight:800">■</span> ${esc(b.t)}${b.sub?' ('+esc(b.sub)+')':''}${b.who?': '+esc(b.who):''}`).join('<br>'):'Pick a boundary above the map to see it.'}
 async function reps(p){
  try{const r=await fetch(`api/reps?lat=${p.lat}&lon=${p.lon}`);if(r.ok)return (await r.json()).objects||[]}catch(e){}
  const r=await fetch(`https://represent.opennorth.ca/representatives/?point=${p.lat},${p.lon}&limit=50`);if(!r.ok)throw new Error('HTTP '+r.status);return (await r.json()).objects||[]}
 function card(r,lv,ward){
  const city=lv.k==='City',mayor=/mayor/i.test(r.elected_office);
  const wn=(String(r.district_name).match(/\d+/)||[ward])[0];
- const role=city?(mayor?'Mayor':`Councillor · Ward ${wn}`):lv.k==='Prov'?'MLA · Member of the Legislative Assembly':'MP · Member of Parliament';
+ const role=city?(mayor?'Mayor':`Councillor · Ward ${wn}`):lv.k==='Prov'?'MLA':'MP';
  const offices=(r.offices||[]).filter(o=>o.tel||o.postal);
  const links=[];
  if(city){links.push([mayor?'Mayor\'s Page':`Ward ${wn} Page`,mayor?'https://www.calgary.ca/council/mayor/mayordefault.html':`https://www.calgary.ca/council/ward-${wn}/warddefault.html`]);links.push(['Contact Form','https://www.calgary.ca/council/dyncrm-councillors-contact.html'])}
@@ -72,9 +94,9 @@ function card(r,lv,ward){
  if(r.personal_url)links.push(['Website',r.personal_url]);
  const ini=String(r.name||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('');
  return `<article class="rep" style="--c:${lv.c}">${r.photo_url?`<img src="${esc(r.photo_url)}" alt="Photo of ${esc(r.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${esc(ini)}'}))">`:`<div class="ph">${esc(ini)}</div>`}
-  <div><div class="role">${esc(role)}</div><div class="nm">${esc(r.name)}</div><div class="dist">${esc(city?(mayor?'City of Calgary':'Ward '+wn):r.district_name)}</div>${r.party_name?`<span class="party">${esc(r.party_name)}</span>`:''}
+  <div><div class="lv">${esc(lv.t||'')}</div><div class="role">${esc(role)}</div><div class="nm">${esc(r.name)}</div><div class="dist">${esc(city?(mayor?'City of Calgary':'Ward '+wn):r.district_name)}</div>${r.party_name?`<span class="party">${esc(r.party_name)}</span>`:''}
   <div class="ct">${r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:''}
-   ${offices.map(o=>`<div><span>${o.type==='legislature'?(lv.k==='Fed'?'Ottawa':'Edmonton'):'Local office'}:</span> ${tel(o.tel)}${o.tel&&o.postal?' · ':''}${o.postal?esc(o.postal.replace(/\n/g,', ')):''}</div>`).join('')}
+   ${offices.map(o=>`<div class="off"><span>${o.type==='legislature'?(lv.k==='Fed'?'Ottawa':'Edmonton'):'Local office'}:</span> ${tel(o.tel)}${o.tel&&o.postal?' · ':''}${o.postal?esc(o.postal.replace(/\n/g,', ')):''}</div>`).join('')}
    ${city&&!r.email?`<span>Reach City Hall through the contact form or 311.</span>`:''}</div>
   <div class="links">${links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div></div></article>`}
 async function go(p){
@@ -83,13 +105,18 @@ async function go(p){
  const wardP=YYC.soda('tz8z-hyaz',{$where:`intersects(multipolygon, 'POINT (${p.lon} ${p.lat})')`,$limit:1}).catch(()=>[]);
  let list;try{list=await reps(p)}catch(e){if(id!==runId)return;$('status').textContent='Representatives could not be loaded right now ('+e.message+'). Please try again shortly.';return}
  const w=(await wardP)[0];if(id!==runId)return;
- if(w?.multipolygon){const g=L.geoJSON(w.multipolygon,{style:{color:'#d6127e',weight:2,fillOpacity:.08}}).addTo(layer);map.fitBounds(g.getBounds(),{padding:[10,10]})}
+ // Boundary toggles: one per elected official (ward, city limits, MLA district, MP riding)
+ const B=[];const wardRep=list.find(r=>/councillor/i.test(r.elected_office)),mayorRep=list.find(r=>/mayor/i.test(r.elected_office)&&/calgary/i.test(r.representative_set_name)),
+  mla=list.find(r=>/legislative assembly of alberta/i.test(r.representative_set_name)),mp=list.find(r=>/house of commons/i.test(r.representative_set_name));
+ if(wardRep||w)B.push({k:'ward',t:`City Ward${w?' '+w.ward_num:''}`,c:'#d6127e',who:wardRep?.name,geo:w?.multipolygon,path:wardRep?.related?.boundary_url});
+ if(mayorRep)B.push({k:'city',t:'City Of Calgary',c:'#6a1b9a',who:mayorRep.name,path:mayorRep.related?.boundary_url});
+ if(mla)B.push({k:'mla',t:'Provincial District',c:'#1565c0',who:mla.name,sub:mla.district_name,path:mla.related?.boundary_url});
+ if(mp)B.push({k:'mp',t:'Federal Riding',c:'#c62828',who:mp.name,sub:mp.district_name,path:mp.related?.boundary_url});
+ bstate={B,on:bstate.on||{ward:true},p,id};drawB();
  const used=new Set();
- let html='';for(const lv of LV){const rs=list.filter(r=>lv.m(r)).sort((a,b)=>(lv.order?lv.order(b)-lv.order(a):0));rs.forEach(r=>used.add(r));
-  if(rs.length)html+=`<section class="lvl"><h2>${lv.t}</h2><div class="reps">${rs.map(r=>card(r,lv,w?.ward_num)).join('')}</div></section>`}
- const other=list.filter(r=>!used.has(r));
- if(other.length)html+=`<section class="lvl"><h2>Other Elected Representatives</h2><div class="reps">${other.map(r=>card(r,{k:'Other',c:'#5b6f7a'},'')).join('')}</div></section>`;
- $('out').innerHTML=html||'<p class="empty">No representatives were found for this location. Is it inside Calgary?</p>';
+ let cards=[];for(const lv of LV){const rs=list.filter(r=>lv.m(r)).sort((a,b)=>(lv.order?lv.order(b)-lv.order(a):0));rs.forEach(r=>used.add(r));cards.push(...rs.map(r=>card(r,lv,w?.ward_num)))}
+ const other=list.filter(r=>!used.has(r));cards.push(...other.map(r=>card(r,{k:'Other',t:'Other',c:'#5b6f7a'},'')));
+ $('out').innerHTML=cards.length?`<div class="reps">${cards.join('')}</div>`:'<p class="empty">No representatives were found for this location. Is it inside Calgary?</p>';
  const cc=list.find(r=>/councillor/i.test(r.elected_office));
  const mism=w&&cc&&!(new RegExp('\\b'+w.ward_num+'\\b').test(cc.district_name));
  $('status').innerHTML=`Representatives for <b>${esc(p.label)}</b>${w?`, in <b>Ward ${esc(w.ward_num)}</b>`:''}.${mism?' Note: the ward lookups disagree; check the City ward map.':''}`}
