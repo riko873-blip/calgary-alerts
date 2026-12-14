@@ -40,9 +40,12 @@ dialog.ip::backdrop{background:#0008}
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const d=document.createElement('dialog');d.className='ip';d.setAttribute('aria-labelledby','ipT');
-const isProp=/\/property(\.html)?\/?$/i.test(location.pathname),isRE=/\/realestate(\.html)?\/?$/i.test(location.pathname);
+const isProp=/\/property(\.html)?\/?$/i.test(location.pathname),isRE=/\/realestate(\.html)?\/?$/i.test(location.pathname),isEV=/\/events(\.html)?\/?$/i.test(location.pathname);
+const EV=[['Saddledome banner','Upcoming concerts, games and shows at the Scotiabank Saddledome from Ticketmaster, soonest first. Click one for tickets and details. 2026–27 is the Saddledome’s farewell season; the Flames move to Scotia Place in 2027.'],['City events and programs','Events, drop-in programs and activities published by the City of Calgary, such as recreation centre programs, festivals and community events, filtered to your area and time window. Source: City of Calgary Open Data, updated daily. Links go to the City’s details or registration page.'],['Concerts, sports and shows','Ticketed events at venues in your area from Ticketmaster, when a Ticketmaster key is set up. Links go to the Ticketmaster event page.'],['Area and time window','Area sets how far from your address to look (up to all of Calgary); the time window sets how far ahead. Use the chips to show or hide each type.']];
 const RE=[['Area values','The median and range of City-assessed values for properties of the chosen type in your area, and the median change from last year’s assessment. Assessments estimate market value as of July 1 of the previous year, so they’re a guide, not sale prices.'],['Nearby properties','Every assessed property in the area with its value, change from last year and year built. Click a column to sort, or a row to zoom the map to it. Your own property is highlighted when the address matches a lot.'],['Map shading','Lots are shaded from green (lower value) to red (higher value) within the type you’ve picked.']];
-const body=isRE?`<p class="lead">Values on this page come live from the City of Calgary's public assessment data. </p>
+const body=isEV?`<p class="lead">Events come live from the City of Calgary’s open data and, for ticketed shows, from Ticketmaster.</p>
+<h3>What each section shows</h3>
+${EV.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${e(n)}</b><p>${e(w)}</p></div></div>`).join('')}`:isRE?`<p class="lead">Values on this page come live from the City of Calgary's public assessment data. </p>
 <h3>What each section shows</h3>
 ${RE.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${e(n)}</b><p>${e(w)}</p></div></div>`).join('')}`:isProp?`<p class="lead">Everything on this page comes live from the City of Calgary's public assessment data when you look up an address.</p>
 <h3>What each section shows</h3>
@@ -52,7 +55,7 @@ ${PROP.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${
 <h3>Notice types</h3>
 ${TYPES.map(([c,n,w,s,l])=>`<div class="t"><i style="background:${c}"></i><div><b>${e(n)}</b><p>${e(w)}</p><p class="m"><strong>Source:</strong> ${e(s)}</p><p class="m"><strong>Links and Details:</strong> ${e(l)}</p></div></div>`).join('')}
 <h3>Outages and service changes</h3><p style="font-size:14px;margin:0">ENMAX power outages, Calgary Transit service changes and gas outages don’t publish location data this site can read, so they’re offered as quick links to the official pages.</p>`;
-d.innerHTML=`<div class="hd"><h2 id="ipT">${isRE?'About local property assessments':isProp?'About property tax lookup':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
+d.innerHTML=`<div class="hd"><h2 id="ipT">${isEV?'About live events':isRE?'About local property assessments':isProp?'About property tax lookup':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
 <p class="lead">Not an official City of Calgary product. Address lookup uses OpenStreetMap (Nominatim).</p></div>`;
 const b=document.createElement('button');b.className='ib';b.type='button';b.textContent='i';b.setAttribute('aria-label','About the notice types and data');b.title='About the notice types and data';
 document.body.append(b,d);

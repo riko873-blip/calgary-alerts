@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Events · Calgary</title>
+<script src="default.js"></script>
+<script src="autocomplete.js"></script>
+<script src="config.js"></script>
+<meta name="description" content="Upcoming Scotiabank Saddledome events and City of Calgary events near any Calgary address, with dates, details and links.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
+--line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--sea);padding:12px 24px 16px}
+.wrap{max-width:2200px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+#addr{width:100%}
+.grow{flex:1 1 320px}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:16px 24px 40px}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
+.leaflet-container{font:inherit;background:var(--sea)}
+@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+.status{font-size:14px;color:var(--mute);margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0 0 10px}
+.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.fig .l{font-size:13px;color:var(--mute);display:block}
+.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig .d{display:block;font-size:14px;font-weight:700}
+.up{color:#c0392b}.down{color:#1b7f5a}
+.fig.tax .v{color:var(--accent)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.bar .t{height:18px;background:var(--bar);border-radius:4px}
+.bar.cur .t{background:var(--accent)}
+.bar .n{text-align:right}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
+.split i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.legend b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.comp .row:last-child{border:0}
+.comp .row b{font-variant-numeric:tabular-nums}
+.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
+.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
+.links{display:grid;gap:8px}
+.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
+.links a b{display:block;font-size:15px}
+.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
+.pick{display:grid;gap:6px;margin-top:8px}
+.pick button{text-align:left;min-height:40px;font-size:15px}
+.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
+.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
+.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
+.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
+
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
+.stat .l{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700}
+tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabsr button{min-height:36px;font-size:14px;border-radius:999px}
+.tabsr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto;max-height:70vh;overflow-y:auto}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+/* Title Case for headings, titles, tabs, labels and buttons */
+h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
+
+.banner{background:linear-gradient(120deg,#13242e,#3a1530);color:#fff;padding:18px 24px 20px}
+.banner h2{margin:0 0 4px;font-size:24px;text-transform:capitalize}
+.banner .sub{color:#c9d6db;font-size:14px;margin:0 0 12px}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.ev{flex:0 0 240px;scroll-snap-align:start;background:#ffffff14;border:1px solid #ffffff2a;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff}
+.ev:hover{background:#ffffff22}
+.ev .dt{font-size:13px;font-weight:800;color:#ff8fc6;text-transform:capitalize}
+.ev b{font-size:16px;line-height:1.25}
+.ev span{font-size:13px;color:#c9d6db}
+.ev img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#0003}
+.bnote{font-size:14px;color:#c9d6db}.bnote a{color:#fff;font-weight:700}
+.navbtn{display:flex;gap:8px;margin-top:8px}.navbtn button{min-height:36px;background:#ffffff1f;color:#fff;border-color:#ffffff40}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:5px solid var(--c);display:grid;gap:4px}
+.item .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.item .k{color:var(--c);font-weight:700;text-transform:capitalize}
+.item .t{font-weight:700;line-height:1.3}
+.item .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.item .a{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.item .a a{color:var(--accent);text-transform:capitalize}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{min-height:36px;font-size:14px;border-radius:999px;text-transform:capitalize}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <h1>Live Events</h1>
+ <p class="lede">What's on at the Scotiabank Saddledome, and City of Calgary events, programs and activities near any address.</p>
+ <form id="f">
+  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+  <label class="f">Area<select id="radius"><option value="1000">1 km</option><option value="2000">2 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="30000">All of Calgary</option></select></label>
+  <label class="f">When<select id="days"><option value="7">Next 7 days</option><option value="30" selected>Next 30 days</option><option value="90">Next 90 days</option></select></label>
+ </form>
+</div></header>
+<section class="banner" aria-labelledby="sdh"><div class="wrap">
+ <h2 id="sdh">Scotiabank Saddledome: Coming Up</h2>
+ <p class="sub">The Saddledome's farewell season. The Flames move to Scotia Place in 2027.</p>
+ <div class="strip" id="strip"></div>
+ <div class="navbtn"><button type="button" id="prev" aria-label="Previous events">‹</button><button type="button" id="next" aria-label="More events">›</button></div>
+</div></section>
+<main class="wrap">
+ <div><div id="map" role="region" aria-label="Map of events near the address"></div></div>
+ <div>
+  <p class="status" id="status">Enter an address to see events near it, or click the map.</p>
+  <div class="chips" id="chips"></div>
+  <ol class="list" id="list"></ol>
+ </div>
+</main>
+<footer class="wrap">Events: City of Calgary Open Data (City of Calgary Events) and Ticketmaster Discovery API. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY=(window.YYC_CONFIG||{}).ticketmasterKey||'';
+const TM='https://app.ticketmaster.com/discovery/v2/';
+const SD=[51.0374,-114.0519];
+const fmtD=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
+const fmtT=d=>d&&!isNaN(d)?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Other':'#6b7b83'};
+let st={center:null,items:[],on:{},label:''};
+
+// ---------- Saddledome banner ----------
+async function tm(path,p){const r=await fetch(TM+path+'?'+new URLSearchParams({apikey:KEY,...p}));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+let sdId=null;
+async function saddledome(){
+ if(!KEY){$('strip').innerHTML=`<p class="bnote">The Saddledome schedule needs a free Ticketmaster key, which hasn't been added yet. Meanwhile, see the <a href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome events page</a> or the <a href="https://www.nhl.com/flames/schedule" target="_blank" rel="noopener">Flames schedule</a>.</p>`;$('prev').hidden=$('next').hidden=true;return}
+ try{
+  if(!sdId){const v=await tm('venues.json',{keyword:'Scotiabank Saddledome',countryCode:'CA',size:5});sdId=v._embedded?.venues?.find(x=>/saddledome/i.test(x.name))?.id}
+  if(!sdId)throw new Error('venue not found');
+  const e=await tm('events.json',{venueId:sdId,sort:'date,asc',size:30});
+  const evs=e._embedded?.events||[];
+  $('strip').innerHTML=evs.length?evs.map(x=>{const d=new Date(x.dates?.start?.dateTime||x.dates?.start?.localDate);const img=(x.images||[]).filter(i=>i.ratio==='16_9').sort((a,b)=>a.width-b.width).find(i=>i.width>=300);
+   return `<a class="ev" href="${esc(x.url)}" target="_blank" rel="noopener">${img?`<img src="${esc(img.url)}" alt="" loading="lazy">`:''}<span class="dt">${esc(fmtD(d))}${x.dates?.start?.dateTime?' · '+esc(fmtT(d)):''}</span><b>${esc(x.name)}</b><span>${esc(x.classifications?.[0]?.segment?.name||'')}${x.dates?.status?.code&&x.dates.status.code!=='onsale'?' · '+esc(x.dates.status.code):''}</span></a>`}).join(''):'<p class="bnote">No upcoming Saddledome events are listed right now.</p>';
+ }catch(x){$('strip').innerHTML=`<p class="bnote">The Saddledome schedule couldn't load (${esc(x.message)}). See the <a href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome events page</a>.</p>`}}
+$('prev').onclick=()=>$('strip').scrollBy({left:-520,behavior:'smooth'});$('next').onclick=()=>$('strip').scrollBy({left:520,behavior:'smooth'});
+
+// ---------- nearby events ----------
+const map=L.map('map').setView([51.045,-114.065],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+const layer=L.layerGroup().addTo(map);let ring,home;const mk={};
+map.on('click',e=>{st.label='the selected spot';go([e.latlng.lat,e.latlng.lng])});
+$('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();
+ try{localStorage.setItem('yycTaxAddr',a)}catch(x){}
+ $('status').textContent='Finding '+a+'…';
+ const pk=window.YYC_PICK;if(pk&&pk.label===a&&isFinite(pk.lat)){st.label=a;go([pk.lat,pk.lon]);return}
+ try{const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:/calgary/i.test(a)?a:a+', Calgary, Alberta',format:'jsonv2',limit:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
+  const r=await (await fetch(u)).json();if(!r.length){$('status').textContent='Could not find that address in Calgary. Pick a suggestion, or click the map.';return}
+  st.label=r[0].display_name.split(',').slice(0,2).join(',');go([+r[0].lat,+r[0].lon])}catch(x){$('status').textContent='Address lookup failed. Click the map instead.'}});
+$('radius').onchange=$('days').onchange=()=>{if(st.center)go(st.center)};
+
+// City dates are text like "December 15 2026 10:45 a.m. - 1:15 p.m."
+function cityDate(s){if(!s)return null;const m=String(s).match(/([A-Za-z]+)\s+(\d{1,2})\s+(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m)?/i);if(!m)return null;
+ let h=m[4]?+m[4]%12+(/p/i.test(m[6])?12:0):0;const d=new Date(`${m[1]} ${m[2]}, ${m[3]}`);if(isNaN(d))return null;d.setHours(h,m[5]?+m[5]:0);d.allDay=!m[4];return d}
+
+async function go(c){st.center=c;const r=+$('radius').value,days=+$('days').value;
+ home&&home.remove();ring&&ring.remove();
+ home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(map);
+ ring=L.circle(c,{radius:r,color:'#d6127e',weight:2,fillOpacity:.04}).addTo(map);map.fitBounds(ring.getBounds());
+ $('status').textContent='Loading events near '+st.label+'…';
+ const end=new Date(Date.now()+days*864e5),now=new Date(new Date().setHours(0,0,0,0));const items=[];
+ const city=fetch('https://data.calgary.ca/resource/n625-9k5x.json?'+new URLSearchParams({$where:`within_circle(point, ${c[0]}, ${c[1]}, ${r})`,$limit:1000})).then(x=>x.json()).then(rows=>{
+  for(const x of rows){const d=cityDate(x.next_date_times);if(d&&(d>end||d<now))continue;const p=x.point?.coordinates;if(!p)continue;
+   const cat=/program|class|lesson|camp|drop/i.test((x.event_type||'')+' '+(x.event_group||''))?'City program':'City event';
+   items.push({title:x.title,date:d,when:x.next_date_times,where:x.address,org:x.host_organization,type:x.event_type,more:(n=>n>1?`Also on ${n-1} other date${n>2?'s':''}`:'')((x.all_dates||'').split('<br>').length),url:x.more_info_url,pt:[p[1],p[0]],cat})}}).catch(()=>{st.cityErr=true});
+ const tmP=KEY?tm('events.json',{latlong:c.join(','),radius:Math.max(1,Math.round(r/1000)),unit:'km',sort:'date,asc',size:100,startDateTime:new Date().toISOString().slice(0,19)+'Z',endDateTime:end.toISOString().slice(0,19)+'Z'}).then(e=>{
+  for(const x of e._embedded?.events||[]){const v=x._embedded?.venues?.[0];const la=+v?.location?.latitude,lo=+v?.location?.longitude;if(!isFinite(la))continue;
+   const seg=x.classifications?.[0]?.segment?.name;const cat=/saddledome/i.test(v?.name||'')?'Saddledome':['Music'].includes(seg)?'Concerts':COLORS[seg]?seg:seg==='Sports'?'Sports':'Other';
+   const d=new Date(x.dates?.start?.dateTime||x.dates?.start?.localDate);
+   items.push({title:x.name,date:d,when:fmtD(d)+(x.dates?.start?.dateTime?' · '+fmtT(d):''),where:v?.name,type:x.classifications?.[0]?.genre?.name,url:x.url,pt:[la,lo],cat,tickets:true})}}).catch(()=>{}):Promise.resolve();
+ await Promise.all([city,tmP]);
+ for(const i of items)i.d=map.distance(c,i.pt);
+ st.items=items.filter(i=>i.d<=r).sort((a,b)=>(a.date||end)-(b.date||end));
+ const cats=[...new Set(st.items.map(i=>i.cat))];cats.forEach(k=>{if(!(k in st.on))st.on[k]=true});
+ render()}
+
+function render(){
+ const cats=[...new Set(st.items.map(i=>i.cat))];
+ $('chips').innerHTML=cats.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="${st.on[k]}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[k]||'#6b7b83'};margin-right:6px"></span>${esc(k)} ${st.items.filter(i=>i.cat===k).length}</button>`).join('');
+ for(const b of $('chips').children)b.onclick=()=>{st.on[b.dataset.k]=!st.on[b.dataset.k];render()};
+ const it=st.items.filter(i=>st.on[i.cat]);
+ $('status').textContent=`${it.length} events within ${$('radius').selectedOptions[0].text.replace('All of Calgary','Calgary')} of ${st.label}, ${$('days').selectedOptions[0].text.toLowerCase()}${st.cityErr?'. City events did not load.':''}${KEY?'':'. Concerts and ticketed shows will appear once a Ticketmaster key is added.'}`;
+ layer.clearLayers();
+ it.forEach((i,n)=>{mk[n]=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:COLORS[i.cat]||'#6b7b83',fillOpacity:1}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.when||'')}<br>${esc(i.where||'')}`).addTo(layer)});
+ $('list').innerHTML=it.length?it.slice(0,300).map((i,n)=>`<li class="item" style="--c:${COLORS[i.cat]||'#6b7b83'}" data-n="${n}"><div class="meta"><span class="k">${esc(i.cat)}</span><span>${km(i.d)} away</span>${i.type?`<span>${esc(i.type)}</span>`:''}</div><div class="t">${esc(i.title)}</div><div class="s">${esc(i.when||'Date to be announced')}${i.where?' · '+esc(i.where):''}</div>${i.org||i.more?`<div class="s">${esc([i.org,i.more].filter(Boolean).join(' · '))}</div>`:''}<div class="a">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${i.tickets?'Tickets And Details':'Details And Registration'}</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${i.pt[0]},${i.pt[1]}" target="_blank" rel="noopener">Directions</a></div></li>`).join(''):'<li class="item" style="--c:var(--line)">No events found. Try a larger area or a longer time window.</li>';
+ for(const li of $('list').querySelectorAll('li[data-n]'))li.onclick=e=>{if(e.target.tagName==='A')return;const m=mk[li.dataset.n];if(m){map.setView(m.getLatLng(),15);m.openPopup()}};
+}
+saddledome();
+let saved='';try{saved=localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr||''}catch(x){}
+if(saved){$('addr').value=saved;$('f').requestSubmit()}
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>
