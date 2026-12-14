@@ -4,20 +4,30 @@
 //  - City of Calgary fire ban / advisory status line (no open feed exists, so the public page is read)
 const UA = { 'User-Agent': 'CommunityInfoYYC/1.0' };
 const strip = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&deg;|&#176;|&#xB0;|&#xb0;/g, '°').replace(/&amp;/g, '&').replace(/&#8217;/g, '’').replace(/\s+/g, ' ').trim();
-async function weather() {
-  const r = await fetch('https://weather.gc.ca/rss/city/ab-52_e.xml', { headers: UA });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const x = await r.text();
-  const entries = (x.match(/<entry>[\s\S]*?<\/entry>/g) || []).map(e => ({
-    title: strip((e.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]),
-    cat: (e.match(/<category[^>]*term="([^"]+)"/) || [])[1] || '',
-    summary: strip((e.match(/<summary[^>]*>([\s\S]*?)<\/summary>/) || [])[1]).slice(0, 500),
-    link: (e.match(/<link[^>]*href="([^"]+)"/) || [])[1] || '',
-  }));
-  const warnings = entries.filter(e => /warning|watch/i.test(e.cat)).filter(e => !/^no watches or warnings/i.test(e.title));
-  const current = entries.find(e => /current conditions/i.test(e.cat));
-  const forecast = entries.filter(e => /weather forecasts/i.test(e.cat)).slice(0, 2);
-  return { warnings, current, forecast };
+const pick = (o, ...ks) => { for (const k of ks) { const v = k.split('.').reduce((x, y) => x == null ? x : x[y], o); if (v != null && v !== '') return typeof v === 'object' && 'en' in v ? v.en : v; } return null; };
+async function weather(debug) {
+  const BB = 'bbox=-114.25,50.9,-113.9,51.2';
+  const [cp, al] = await Promise.all([
+    fetch('https://api.weather.gc.ca/collections/citypageweather-realtime/items?f=json&lang=en&limit=10&' + BB, { headers: UA }).then(r => r.ok ? r.json() : Promise.reject(new Error('citypage HTTP ' + r.status))),
+    fetch('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&lang=en&limit=50&' + BB, { headers: UA }).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  const feats = cp.features || [];
+  const f = feats.find(x => /calgary/i.test(JSON.stringify(x.properties?.name || x.properties?.identifier || x.id || ''))) || feats[0];
+  const p = f?.properties || {};
+  const cc = p.currentConditions || {};
+  const temp = pick(cc, 'temperature.value', 'temperature');
+  const current = { title: temp != null ? `${Math.round(+(temp.en ?? temp))}°C` : '', summary: 'Condition: ' + (pick(cc, 'condition') || '') };
+  let warnings = [];
+  for (const a of (al?.features || [])) {
+    const q = a.properties || {};
+    const title = pick(q, 'alert_name_en', 'alert_name', 'headline', 'event');
+    if (!title || /ended|cancel/i.test(pick(q, 'status_en', 'status') || '')) continue;
+    warnings.push({ title: String(title).replace(/^\w/, c => c.toUpperCase()), summary: String(pick(q, 'descrip_en', 'description', 'alert_text_en') || '').replace(/\s+/g, ' ').slice(0, 500), link: 'https://weather.gc.ca/warnings/index_e.html?prov=ab', type: pick(q, 'alert_type', 'alert_type_en') || '' });
+  }
+  const seen = new Set(); warnings = warnings.filter(w => !seen.has(w.title) && seen.add(w.title));
+  for (const w of (Array.isArray(p.warnings) ? p.warnings : [])) { const t = pick(w, 'description', 'type'); if (t && !seen.has(t)) { seen.add(t); warnings.push({ title: t, summary: '', link: pick(w, 'url') || '' }); } }
+  const out = { warnings, current };
+  if (debug) out.debug = { cpKeys: Object.keys(p), cc, sampleAlert: al?.features?.[0]?.properties, n: feats.length, names: feats.map(x => x.properties?.name) };
+  return out;
 }
 async function aqhi() {
   const q = new URLSearchParams({ f: 'json', bbox: '-114.35,50.85,-113.85,51.25', sortby: '-observation_datetime', limit: '20' });
@@ -30,18 +40,20 @@ async function aqhi() {
   const now = obs.filter(o => o.observation_datetime === latest);
   return { aqhi: Math.max(...now.map(o => +o.aqhi)), stations: now.map(o => ({ name: o.location_name_en, aqhi: +o.aqhi })), time: latest };
 }
-async function fireban() {
+async function fireban(debug) {
   const r = await fetch('https://www.calgary.ca/safety/fire-bans.html', { headers: UA });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const t = strip((await r.text()).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' '));
   const m = t.match(/(?:current status|status)\s*:?\s*((?:no |a )?fire (?:ban|restriction|advisory)[^.]{0,60}?(?:in effect|lifted|declared|issued)?)(?=[.\s])/i)
     || t.match(/((?:there is )?(?:currently )?(?:no )?fire (?:ban|restriction|advisory) (?:is )?(?:currently )?(?:in effect|in place|lifted))/i);
+  if (debug && !m) { const i = t.search(/fire (ban|advisory|restriction)/i); return 'DEBUG: ' + t.slice(Math.max(0, i - 300), i + 500); }
   return m ? m[1].trim() : null;
 }
 export async function onRequestGet({ request, waitUntil }) {
   const key = new Request(new URL('/api/alerts', request.url));
   const hit = await caches.default.match(key); if (hit) return hit;
-  const [w, a, f] = await Promise.allSettled([weather(), aqhi(), fireban()]);
+  const debug = new URL(request.url).searchParams.has('debug');
+  const [w, a, f] = await Promise.allSettled([weather(debug), aqhi(), fireban(debug)]);
   const body = {
     checked: new Date().toISOString(),
     weather: w.status === 'fulfilled' ? w.value : null, weatherError: w.reason?.message,
@@ -49,6 +61,6 @@ export async function onRequestGet({ request, waitUntil }) {
     fireban: f.status === 'fulfilled' ? f.value : null, firebanError: f.reason?.message,
   };
   const res = new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' } });
-  if (body.weather || body.aqhi) waitUntil(caches.default.put(key, res.clone()));
+  if (!debug && (body.weather || body.aqhi)) waitUntil(caches.default.put(key, res.clone()));
   return res;
 }
