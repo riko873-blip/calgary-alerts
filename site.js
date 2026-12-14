@@ -33,7 +33,9 @@ window.YYC_SHARE={params,
   if(typeof window.YYC_SHARE_EXTRA==='function'){const x=window.YYC_SHARE_EXTRA()||{};for(const k in x)if(x[k])u.searchParams.set(k,x[k])}
   return u.toString()}};
 
-const css=`:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+const css=`/* Dark map tiles follow the page theme (one filter on the tiles only, never on their container) */
+:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
 :root[data-theme=light] .leaflet-tile{filter:none!important}
 nav.tabs{align-items:center;gap:2px 4px!important}
 nav.tabs a{padding:6px 11px!important;font-size:14px!important}

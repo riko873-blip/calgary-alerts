@@ -218,7 +218,7 @@ const floatTs=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().s
 // Map
 const map=L.map('map',{zoomControl:true}).setView([51.045,-114.065],11);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light';
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'night':'',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const layer=L.layerGroup().addTo(map);let ring,home;const markers={};
 map.on('click',e=>{setCenter([e.latlng.lat,e.latlng.lng],'Map point '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4));reverse(e.latlng.lat,e.latlng.lng);run()});
