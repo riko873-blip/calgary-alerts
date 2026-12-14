@@ -105,20 +105,19 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
 <header><div class="wrap">
  <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html" aria-current="page">Local Property Assessments</a></nav>
  <h1>Local Property Assessments</h1>
- <p class="lede">See what properties around any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p>
+ <p class="lede">See what properties in the community of any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p>
  <form id="f">
   <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 15 Deermeade Place SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
-  <label class="f">Area<select id="radius"><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option></select></label>
  </form>
 </div></header>
 <main class="wrap">
- <div><div id="map" role="region" aria-label="Map of nearby properties shaded by assessed value"></div></div>
+ <div><div id="map" role="region" aria-label="Map of the community, properties shaded by assessed value"></div></div>
  <div>
   <p class="status" id="status">Enter an address to begin, or click the map.</p>
-  <div class="card"><h2>Area values from City assessments</h2><div id="stats"><p class="status">Search an address to see nearby values.</p></div>
+  <div class="card"><h2>Community values from City assessments</h2><div id="stats"><p class="status">Search an address to see values in its community.</p></div>
    <p class="note">Assessed values are the City's estimate of market value as of July 1 of the year before, so they're a guide to what homes are worth, not actual sale prices.</p></div>
  </div>
- <div><div class="card"><h2>Nearby properties</h2><div class="tabsr" id="types"></div><div class="scroll" id="tbl"><p class="status">No address yet.</p></div></div></div>
+ <div><div class="card"><h2>Properties in the community</h2><div class="tabsr" id="types"></div><div class="scroll" id="tbl"><p class="status">No address yet.</p></div></div></div>
 </main>
 <footer class="wrap">Assessed values: City of Calgary Open Data (current and historical property assessments). Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -153,26 +152,36 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').
   const r=await (await fetch(u)).json();if(!r.length){$('status').textContent='Could not find that address in Calgary. Try adding the quadrant, or click the map.';return}
   st.label=r[0].display_name.split(',').slice(0,2).join(',');st.comm=r[0].address?.neighbourhood||r[0].address?.suburb||'';go([+r[0].lat,+r[0].lon])}
  catch(x){$('status').textContent='Address lookup failed. Click the map instead.'}});
-$('radius').onchange=()=>{if(st.center)go(st.center)};
 
-async function go(c){st.center=c;const r=+$('radius').value;
- home&&home.remove();ring&&ring.remove();
+async function go(c){st.center=c;const run=st.run=(st.run||0)+1;
+ home&&home.remove();ring&&ring.remove();layer.clearLayers();
  home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(map);
- ring=L.circle(c,{radius:r,color:'#d6127e',weight:2,fill:false}).addTo(map);map.fitBounds(ring.getBounds());
- $('status').textContent='Loading City assessments near '+st.label+'…';layer.clearLayers();
- const dLa=r/111320,dLo=r/(111320*Math.cos(c[0]*Math.PI/180));
- const box=`POLYGON ((${c[1]-dLo} ${c[0]-dLa}, ${c[1]+dLo} ${c[0]-dLa}, ${c[1]+dLo} ${c[0]+dLa}, ${c[1]-dLo} ${c[0]+dLa}, ${c[1]-dLo} ${c[0]-dLa}))`;
+ $('status').textContent='Finding the community for '+st.label+'…';
  try{
-  const rows=await q(CUR,{$select:'roll_number,roll_year,address,assessed_value,assessment_class,property_type,sub_property_use,year_of_construction,land_size_sf,comm_name,multipolygon',$where:`intersects(multipolygon, '${box}') AND assessed_value > 0`,$limit:1500});
-  const inR=[];for(const x of rows){const g=L.geoJSON(x.multipolygon);const p=g.getBounds().getCenter();const d=map.distance(c,p);if(d<=r){x.d=d;x.pt=p;inR.push(x)}}
-  st.rows=inR;st.prev={};
-  if(!st.comm&&inR[0])st.comm=tc(inR[0].comm_name);
-  const sorted=[...inR].sort((a,b)=>a.d-b.d);st.me=sorted[0]&&sorted[0].d<40?sorted[0].roll_number:null;
+  const cm=(await q('surr-xmvs',{$select:'name,comm_code,multipolygon',$where:`intersects(multipolygon, 'POINT (${c[1]} ${c[0]})')`,$limit:1}))[0];
+  if(run!==st.run)return;
+  if(!cm){$('status').textContent='That spot is not inside a City of Calgary community.';return}
+  st.comm=tc(cm.name);const code=String(cm.comm_code).replace(/'/g,'');
+  ring=L.geoJSON(cm.multipolygon,{style:{color:'#d6127e',weight:3,fill:false},interactive:false}).addTo(map);map.fitBounds(ring.getBounds());
+  $('status').textContent='Loading City assessments for '+st.comm+'…';
+  const where=`comm_code = '${code}' AND assessed_value > 0`;
+  const rows=await q(CUR,{$select:'roll_number,roll_year,address,assessed_value,assessment_class,property_type,sub_property_use,year_of_construction,land_size_sf',$where:where,$limit:50000});
+  if(run!==st.run)return;
+  // Parcel shapes for the map: the whole community when it's small enough, otherwise the blocks around the address.
+  let geoW=where;if(rows.length>5000){const r=700,dLa=r/111320,dLo=r/(111320*Math.cos(c[0]*Math.PI/180));
+   geoW+=` AND intersects(multipolygon, 'POLYGON ((${c[1]-dLo} ${c[0]-dLa}, ${c[1]+dLo} ${c[0]-dLa}, ${c[1]+dLo} ${c[0]+dLa}, ${c[1]-dLo} ${c[0]+dLa}, ${c[1]-dLo} ${c[0]-dLa}))')`}
+  st.partial=rows.length>5000;
+  const geo=await q(CUR,{$select:'roll_number,multipolygon',$where:geoW,$limit:5000}).catch(()=>[]);
+  if(run!==st.run)return;
+  const G={};for(const x of geo)if(x.multipolygon)G[x.roll_number]=x.multipolygon;
+  for(const x of rows){const g=G[x.roll_number];if(g){x.multipolygon=g;x.pt=L.geoJSON(g).getBounds().getCenter();x.d=map.distance(c,x.pt)}else x.d=null}
+  st.rows=rows;st.prev={};
+  const near=rows.filter(x=>x.d!=null).sort((a,b)=>a.d-b.d);st.me=near[0]&&near[0].d<40?near[0].roll_number:null;
   render();
   // last year's values for the closest 150 properties, to show the change
-  const rolls=sorted.slice(0,150).map(x=>`'${String(x.roll_number).replace(/'/g,"")}'`);
-  for(let i=0;i<rolls.length;i+=50){const h=await q(HIST,{$select:'roll_number,assessed_value,roll_year',$where:`roll_year = '${(+(inR[0]?.roll_year)||2026)-1}' AND roll_number in (${rolls.slice(i,i+50).join(',')})`,$limit:100}).catch(()=>[]);h.forEach(y=>st.prev[y.roll_number]=num(y.assessed_value))}
-  render();
+  const rolls=(near.length?near:rows).slice(0,150).map(x=>`'${String(x.roll_number).replace(/'/g,"")}'`);
+  for(let i=0;i<rolls.length;i+=50){const h=await q(HIST,{$select:'roll_number,assessed_value,roll_year',$where:`roll_year = '${(+(rows[0]?.roll_year)||2026)-1}' AND roll_number in (${rolls.slice(i,i+50).join(',')})`,$limit:100}).catch(()=>[]);h.forEach(y=>st.prev[y.roll_number]=num(y.assessed_value))}
+  if(run===st.run)render();
  }catch(x){$('status').textContent='The City data service did not respond. Try again in a moment.'}}
 
 function render(){
@@ -182,15 +191,15 @@ function render(){
  const vals=rows.map(r=>num(r.assessed_value)),lo=Math.min(...vals),hi=Math.max(...vals);
  const ch=r=>st.prev[r.roll_number]?(num(r.assessed_value)-st.prev[r.roll_number])/st.prev[r.roll_number]*100:null;
  const chs=rows.map(ch).filter(v=>v!==null);
- $('status').textContent=`${st.rows.length} assessed properties within ${$('radius').selectedOptions[0].text} of ${st.label}`;
+ $('status').innerHTML=`<b>${st.rows.length.toLocaleString()}</b> assessed properties in <b>${esc(st.comm)}</b>, the community for ${esc(st.label)}${st.partial?'. The map shades the blocks around the address; the figures and table cover the whole community.':''}`;
  $('stats').innerHTML=rows.length?`<div class="stat"><div><span class="v">${$$(med(vals))}</span><span class="l">Median assessed value (${st.grp.toLowerCase()})</span></div><div><span class="v">${$k(lo)}–${$k(hi)}</span><span class="l">Range</span></div><div><span class="v">${chs.length?(med(chs)>=0?'+':'')+med(chs).toFixed(1)+'%':'…'}</span><span class="l">Median change from last year${chs.length?` (${chs.length} properties)`:''}</span></div><div><span class="v">${rows.length}</span><span class="l">Properties</span></div></div>`:'<p class="status">No properties of this type in the area.</p>';
  layer.clearLayers();
  const col=v=>{const t=Math.min(1,Math.max(0,(v-lo)/((hi-lo)||1)));return `hsl(${140-140*t} 60% 45%)`};
- rows.forEach(x=>L.geoJSON(x.multipolygon,{style:{color:col(num(x.assessed_value)),weight:1,fillOpacity:.4}}).bindTooltip(`${esc(tc(x.address))}<br>${$$(num(x.assessed_value))}`).addTo(layer));
- const k=st.sort,srt=[...rows].sort(k==='v'?(a,b)=>num(b.assessed_value)-num(a.assessed_value):k==='c'?(a,b)=>(ch(b)??-1e9)-(ch(a)??-1e9):k==='y'?(a,b)=>num(b.year_of_construction)-num(a.year_of_construction):(a,b)=>a.d-b.d);
- $('tbl').innerHTML=rows.length?`<table><thead><tr><th data-s="d">Address</th><th class="n" data-s="v">Assessed</th><th class="n" data-s="c">Change</th><th class="n" data-s="y">Built</th></tr></thead><tbody>${srt.slice(0,400).map(r=>{const c=ch(r);return `<tr class="${r.roll_number===st.me?'me':''}" data-r="${esc(r.roll_number)}"><td>${esc(tc(r.address))}<br><small style="color:var(--mute)">${Math.round(r.d)} m</small></td><td class="n">${$$(num(r.assessed_value))}</td><td class="n ${c>=0?'up':'down'}">${c===null?'':(c>=0?'+':'')+c.toFixed(1)+'%'}</td><td class="n">${num(r.year_of_construction)||''}</td></tr>`}).join('')}</tbody></table>`:'';
+ rows.filter(x=>x.multipolygon).forEach(x=>L.geoJSON(x.multipolygon,{style:{color:col(num(x.assessed_value)),weight:1,fillOpacity:.4}}).bindTooltip(`${esc(tc(x.address))}<br>${$$(num(x.assessed_value))}`).addTo(layer));
+ const k=st.sort,srt=[...rows].sort(k==='v'?(a,b)=>num(b.assessed_value)-num(a.assessed_value):k==='c'?(a,b)=>(ch(b)??-1e9)-(ch(a)??-1e9):k==='y'?(a,b)=>num(b.year_of_construction)-num(a.year_of_construction):(a,b)=>(a.d??1e9)-(b.d??1e9)||String(a.address).localeCompare(String(b.address)));
+ $('tbl').innerHTML=rows.length?`<table><thead><tr><th data-s="d">Address</th><th class="n" data-s="v">Assessed</th><th class="n" data-s="c">Change</th><th class="n" data-s="y">Built</th></tr></thead><tbody>${srt.slice(0,400).map(r=>{const c=ch(r);return `<tr class="${r.roll_number===st.me?'me':''}" data-r="${esc(r.roll_number)}"><td>${esc(tc(r.address))}<br><small style="color:var(--mute)">${r.d!=null?Math.round(r.d)+' m away':''}</small></td><td class="n">${$$(num(r.assessed_value))}</td><td class="n ${c>=0?'up':'down'}">${c===null?'':(c>=0?'+':'')+c.toFixed(1)+'%'}</td><td class="n">${num(r.year_of_construction)||''}</td></tr>`}).join('')}</tbody></table>`:'';
  for(const th of $('tbl').querySelectorAll('th'))th.onclick=()=>{st.sort=th.dataset.s;render()};
- for(const tr of $('tbl').querySelectorAll('tbody tr'))tr.onclick=()=>{const r=rows.find(x=>x.roll_number===tr.dataset.r);if(r){map.setView(r.pt,18)}};
+ for(const tr of $('tbl').querySelectorAll('tbody tr'))tr.onclick=()=>{const r=rows.find(x=>x.roll_number===tr.dataset.r);if(r&&r.pt){map.setView(r.pt,18)}};
 }
 let saved='';try{saved=localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr||''}catch(x){}
 window.YYC_SHARE&&YYC_SHARE.apply();

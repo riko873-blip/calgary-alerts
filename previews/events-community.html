@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Events · Calgary</title>
+<script src="../default.js"></script>
+<script src="../site.js"></script>
+<script src="../autocomplete.js"></script>
+<script src="../config.js"></script>
+<script src="../yyc.js"></script>
+<meta name="description" content="Upcoming Scotiabank Saddledome events and City of Calgary events near any Calgary address, with dates, details and links.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
+--line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--sea);padding:12px 24px 16px}
+.wrap{max-width:2200px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+#addr{width:100%}
+.grow{flex:1 1 320px}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:16px 24px 40px}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
+.leaflet-container{font:inherit;background:var(--sea)}
+@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+.status{font-size:14px;color:var(--mute);margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0 0 10px}
+.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.fig .l{font-size:13px;color:var(--mute);display:block}
+.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig .d{display:block;font-size:14px;font-weight:700}
+.up{color:#c0392b}.down{color:#1b7f5a}
+.fig.tax .v{color:var(--accent)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.bar .t{height:18px;background:var(--bar);border-radius:4px}
+.bar.cur .t{background:var(--accent)}
+.bar .n{text-align:right}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
+.split i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.legend b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.comp .row:last-child{border:0}
+.comp .row b{font-variant-numeric:tabular-nums}
+.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
+.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
+.links{display:grid;gap:8px}
+.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
+.links a b{display:block;font-size:15px}
+.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
+.pick{display:grid;gap:6px;margin-top:8px}
+.pick button{text-align:left;min-height:40px;font-size:15px}
+.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
+.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
+.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
+.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
+
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
+.stat .l{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700}
+tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabsr button{min-height:36px;font-size:14px;border-radius:999px}
+.tabsr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto;max-height:70vh;overflow-y:auto}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+/* Title Case for headings, titles, tabs, labels and buttons */
+h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
+
+.banner{background:linear-gradient(120deg,#13242e,#3a1530);color:#fff;padding:18px 24px 20px}
+.banner h2{margin:0 0 4px;font-size:24px;text-transform:capitalize}
+.banner .sub{color:#c9d6db;font-size:14px;margin:0 0 12px}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.ev{flex:0 0 240px;scroll-snap-align:start;background:#ffffff14;border:1px solid #ffffff2a;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff}
+.ev:hover{background:#ffffff22}
+.ev .dt{font-size:13px;font-weight:800;color:#ff8fc6;text-transform:capitalize}
+.ev b{font-size:16px;line-height:1.25}
+.ev span{font-size:13px;color:#c9d6db}
+.ev img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#0003}
+.bnote{font-size:14px;color:#c9d6db}.bnote a{color:#fff;font-weight:700}
+.navbtn{display:flex;gap:8px;margin-top:8px}.navbtn button{min-height:36px;background:#ffffff1f;color:#fff;border-color:#ffffff40}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:5px solid var(--c);display:grid;gap:4px}
+.item .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.item .k{color:var(--c);font-weight:700;text-transform:capitalize}
+.item .t{font-weight:700;line-height:1.3}
+.item .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.item .a{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.item .a a{color:var(--accent);text-transform:capitalize}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{min-height:36px;font-size:14px;border-radius:999px;text-transform:capitalize}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
+.item .a a[target=_blank]::after{content:" ↗";font-size:.85em}
+.more-ev{font-size:14px;color:var(--mute);margin:-2px 0 12px}.more-ev a{color:var(--accent);font-weight:700;text-underline-offset:3px}.more-ev a::after{content:" ↗";font-size:.85em}
+
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;padding:14px 24px 40px}
+@media(min-width:1500px){main{grid-template-columns:320px minmax(0,1fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.area{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){.area{position:relative;top:0;max-height:none}}
+.area h2{font-size:16px;margin:0 0 8px}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.views button{min-height:32px;font-size:13px;padding:0 11px;border-radius:999px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mute)}
+#cf{width:100%;min-height:36px;font-size:14px;margin-bottom:6px}
+.ahint{font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center;margin:2px 0 6px}
+.ahint b{color:var(--ink)}
+.ahint button{font:inherit;font-weight:700;background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+.sec{border-top:1px solid var(--line)}
+.sec summary{display:flex;align-items:center;gap:8px;padding:7px 2px;cursor:pointer;font-weight:800;font-size:14px;list-style:none}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::before{content:"▸";color:var(--mute);font-size:12px;width:10px}
+.sec[open] summary::before{content:"▾"}
+.sec summary span:first-child{flex:1}
+.sec .tot{color:var(--mute);font-size:13px}
+.sec .on{font-size:12px;color:var(--accent);font-weight:800}
+.sec .all{min-height:0;font-size:12px;padding:2px 9px;border-radius:999px;background:transparent;color:var(--mute)}
+.cl{display:grid;gap:2px;padding:0 0 8px}
+.cr{display:flex;align-items:center;gap:8px;min-height:30px;font-size:14px;font-weight:500;text-align:left;border:1px solid transparent;background:transparent;padding:2px 8px;border-radius:8px;text-transform:none}
+.cr:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cr b{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.cr i{font-size:12px;color:var(--mute)}
+.cr .ck{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 16px}
+.cr[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-color:var(--accent);font-weight:800}
+.cr[aria-pressed=true] .ck{background:var(--accent);border-color:var(--accent);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+.qbox{flex:1 1 280px;max-width:560px;position:relative;display:block}
+#q{width:100%;padding-left:36px}
+.qbox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.item .cm{font-weight:700;color:var(--ink)}
+.list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.pv{background:#f0c419;color:#13242e;font-size:13px;font-weight:700;padding:6px 24px}
+</style>
+</head>
+<body>
+<div class="pv">Preview: Live Events by community and event type, with event search. The live page is unchanged.</div>
+<header><div class="wrap">
+ <nav class="tabs"><a href="../">Community Impacts</a><a href="../events.html" aria-current="page">Live Events</a><a href="../news.html">City News</a><a href="../services.html">City Services Info</a><a href="../profile.html">Community Profile</a><a href="../amenities.html">Local Amenities</a><a href="../officials.html">Elected Officials</a><a href="../property.html">Property Tax Lookup</a><a href="../realestate.html">Local Property Assessments</a></nav>
+ <h1>Live Events</h1>
+ <p class="lede">What's on across Calgary. Pick communities and event types, or search for an event. Add your address to start with your community and the ones around it.</p>
+ <form id="f">
+  <div class="f grow"><label for="addr">Your address (optional)</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search"><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+  <label class="f">When<select id="days"><option value="7">Next 7 days</option><option value="30" selected>Next 30 days</option><option value="90">Next 90 days</option></select></label>
+ </form>
+</div></header>
+<section class="banner" aria-labelledby="sdh"><div class="wrap">
+ <h2 id="sdh">Scotiabank Saddledome: Coming Up</h2>
+ <p class="sub">The Saddledome's farewell season. The Flames move to Scotia Place in 2027.</p>
+ <div class="strip" id="strip"></div>
+ <div class="navbtn"><button type="button" id="prev" aria-label="Previous events">‹</button><button type="button" id="next" aria-label="More events">›</button></div>
+</div></section>
+<main class="wrap">
+ <aside class="area" aria-labelledby="ah">
+  <h2 id="ah">Communities</h2>
+  <div class="views" id="views"></div>
+  <input id="cf" type="search" placeholder="Find a community" aria-label="Find a community">
+  <div class="ahint" id="ahint"></div>
+  <div id="secs"><p class="hint">Loading communities…</p></div>
+ </aside>
+ <div>
+  <div class="tools"><div class="qbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Search events, venues, performers or keywords" aria-label="Search events"></div></div>
+  <div class="chips" id="chips"></div>
+  <p class="status" id="status">Loading events…</p>
+  <p class="more-ev">More events citywide: <a href="https://www.visitcalgary.com/events" target="_blank" rel="noopener">Visit Calgary Events Calendar</a> · <a href="https://exploredowntownyyc.com/event-calendar/" target="_blank" rel="noopener">Downtown Calgary Calendar</a> · <a href="https://yycwhatson.ca/" target="_blank" rel="noopener">YYC What's On</a></p>
+  <ol class="list" id="list"></ol>
+ </div>
+</main>
+<footer class="wrap">Events: City of Calgary Open Data (City of Calgary Events), the Downtown Calgary events calendar (exploredowntownyyc.com), UCalgary Students’ Union events and the Ticketmaster Discovery API. Communities: City of Calgary community boundaries. Geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY=(window.YYC_CONFIG||{}).ticketmasterKey||'';
+const TM='https://app.ticketmaster.com/discovery/v2/';
+const fmtD=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
+const fmtT=d=>d&&!isNaN(d)?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Bars & Restaurants':'#c2410c','Community':'#0f766e','Campus':'#b8860b','Other':'#6b7b83'};
+
+// ---------- Saddledome banner ----------
+async function tm(path,p){const r=await fetch(TM+path+'?'+new URLSearchParams({apikey:KEY,...p}));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+let sdId=null;
+async function saddledome(){
+ if(!KEY){$('strip').innerHTML=`<p class="bnote">The Saddledome schedule needs a free Ticketmaster key, which hasn't been added yet. Meanwhile, see the <a href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome events page</a> or the <a href="https://www.nhl.com/flames/schedule" target="_blank" rel="noopener">Flames schedule</a>.</p>`;$('prev').hidden=$('next').hidden=true;return}
+ try{
+  if(!sdId){const v=await tm('venues.json',{keyword:'Scotiabank Saddledome',countryCode:'CA',size:5});sdId=v._embedded?.venues?.find(x=>/saddledome/i.test(x.name))?.id}
+  if(!sdId)throw new Error('venue not found');
+  const e=await tm('events.json',{venueId:sdId,sort:'date,asc',size:30});
+  const evs=e._embedded?.events||[];
+  $('strip').innerHTML=evs.length?evs.map(x=>{const d=new Date(x.dates?.start?.dateTime||x.dates?.start?.localDate);const img=(x.images||[]).filter(i=>i.ratio==='16_9').sort((a,b)=>a.width-b.width).find(i=>i.width>=300);
+   return `<a class="ev" href="${esc(x.url)}" target="_blank" rel="noopener">${img?`<img src="${esc(img.url)}" alt="" loading="lazy">`:''}<span class="dt">${esc(fmtD(d))}${x.dates?.start?.dateTime?' · '+esc(fmtT(d)):''}</span><b>${esc(x.name)}</b><span>${esc(x.classifications?.[0]?.segment?.name||'')}${x.dates?.status?.code&&x.dates.status.code!=='onsale'?' · '+esc(x.dates.status.code):''}</span></a>`}).join(''):'<p class="bnote">No upcoming Saddledome events are listed right now.</p>';
+ }catch(x){$('strip').innerHTML=`<p class="bnote">The Saddledome schedule couldn't load (${esc(x.message)}). See the <a href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome events page</a>.</p>`}}
+$('prev').onclick=()=>$('strip').scrollBy({left:-520,behavior:'smooth'});$('next').onclick=()=>$('strip').scrollBy({left:520,behavior:'smooth'});
+
+// City dates are text like "December 15 2026 10:45 a.m. - 1:15 p.m."
+function cityDate(s){if(!s)return null;const m=String(s).match(/([A-Za-z]+)\s+(\d{1,2})\s+(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m)?/i);if(!m)return null;
+ let h=m[4]?+m[4]%12+(/p/i.test(m[6])?12:0):0;const d=new Date(`${m[1]} ${m[2]}, ${m[3]}`);if(isNaN(d))return null;d.setHours(h,m[5]?+m[5]:0);d.allDay=!m[4];return d}
+
+
+// ---------- other organizations' calendars, via our /api/events function (Cloudflare) ----------
+const SUF={STREET:'ST',AVENUE:'AV',AVE:'AV',DRIVE:'DR',ROAD:'RD',BOULEVARD:'BV',BLVD:'BV',CRESCENT:'CR',CLOSE:'CL',PLACE:'PL',COURT:'CO',WAY:'WY',TRAIL:'TR',GATE:'GA',LANE:'LN',PARKWAY:'PY',SQUARE:'SQ',TERRACE:'TC',CIRCLE:'CI',PLAZA:'PZ',CENTRE:'CE',MEWS:'ME',PARK:'PA'};
+function venueKey(a){
+ let p=String(a||'').split(/,|\|/).map(x=>x.trim()).find(x=>/^\d+\s*[-–]?\s*\d*[A-Za-z]*\s+\S/.test(x)&&!/floor|level|suite/i.test(x));if(!p)return '';
+ p=p.replace(/^(\d+)\s*[-–]\s*(\d+(st|nd|rd|th))\b/i,'$1 $2').replace(/^\d+\s*[-–]\s*(\d+\s)/,'$1');
+ p=p.toUpperCase().replace(/[.#]/g,'').replace(/\b(NORTH|SOUTH)\s?(WEST|EAST)\b/g,(m,a,b)=>a[0]+b[0]).split(/\s+/).map(w=>SUF[w]||w.replace(/^(\d+)(ST|ND|RD|TH)$/,'$1')).join(' ');
+ const m=p.match(/^(.*?\b(NW|NE|SW|SE))\b/);return (m?m[1]:p).trim()}
+let VG={};try{VG=JSON.parse(localStorage.getItem('yycVenueGeo')||'{}')}catch(x){}
+const saveVG=()=>{try{localStorage.setItem('yycVenueGeo',JSON.stringify(VG))}catch(x){}};
+async function geoVenues(keys){
+ const need=[...new Set(keys)].filter(k=>k&&!(k in VG)&&!/'/.test(k));
+ for(let i=0;i<need.length;i+=40){const b=need.slice(i,i+40);
+  try{const rows=await (await fetch('https://data.calgary.ca/resource/9zvu-p8uz.json?'+new URLSearchParams({$select:'address,latitude,longitude',$where:`address in (${b.map(k=>`'${k}'`).join(',')})`,$limit:200}))).json();
+   for(const r of rows)if(isFinite(+r.latitude))VG[r.address]=[+r.latitude,+r.longitude]}catch(x){}}
+ saveVG()}
+let nomBusy=false;
+async function nominatimVenues(keys,max){ // fallback for addresses the City parcel list doesn't have; polite: one a second, cached on this device
+ if(nomBusy)return 0;nomBusy=true;
+ let n=0;for(const k of [...new Set(keys)]){if(!k||k in VG)continue;if(n++>=max)break;
+  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:k+', Calgary, Alberta',format:'jsonv2',limit:1,countrycodes:'ca'}))).json();VG[k]=r[0]?[+r[0].lat,+r[0].lon]:0}catch(x){}
+  await new Promise(z=>setTimeout(z,1100))}
+ nomBusy=false;saveVG();return n}
+const BAR=/\b(bar|pub|brew|brewing|brewery|brewpub|lounge|tavern|grill|restaurant|cafe|café|kitchen|taproom|taphouse|bistro|eatery|saloon|roadhouse|cocktail|wine|espresso|coffee|diner|beer|distill)/i;
+function otherCat(e){const c=(e.cats||[]).join(' ');
+ if(/food|drink/i.test(c)||BAR.test(e.venue))return 'Bars & Restaurants';
+ if(/music|concert/i.test(c))return 'Concerts';
+ if(/theatre|comedy|dance|film|museum|galler/i.test(c))return 'Arts & Theatre';
+ if(/sport|fitness/i.test(c))return 'Sports';
+ if(/family/i.test(c))return 'Family';
+ return /students/i.test(e.src)?'Campus':'Community'}
+let otherCache={};
+async function otherEvents(days){
+ if(location.protocol==='file:')return [];
+ if(!otherCache[days])otherCache[days]=fetch('../api/events?days='+Math.min(days,90)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete otherCache[days];return {events:[],failed:true}});
+ return otherCache[days]}
+function otherItems(data,end,now){const out=[];
+ for(const e of data.events||[]){if(/industry|business|conference|networking|professional/i.test((e.cats||[]).join(' '))||/\b(conference|summit|networking|webinar|trade show|AGM|annual general meeting|business)\b/i.test(e.title))continue; // leisure events only
+  const d=new Date(String(e.start).replace(' ','T'));if(isNaN(d)||d>end)continue;const fin=e.end?new Date(String(e.end).replace(' ','T')):d;if(fin<now)continue;
+  const k=venueKey(e.addr);const g=e.lat&&e.lon?[e.lat,e.lon]:VG[k];if(!g)continue;
+  out.push({title:e.title,date:d,when:fmtD(d<now?now:d)+(e.allDay||d<now?'':' · '+fmtT(d))+(e.end&&fin-d>864e5?' – '+fmtD(fin):''),where:e.venue||e.addr,org:'Listed on '+e.src,type:e.cost?e.cost:'',url:e.url,pt:g,cat:otherCat(e)})}
+ return out}
+
+// ---------- communities (City community boundaries, simplified) ----------
+const SECT=['CENTRE','NORTH','NORTHEAST','EAST','SOUTHEAST','SOUTH','WEST','NORTHWEST'];
+const SNAME={CENTRE:'Centre',NORTH:'North',NORTHEAST:'Northeast',EAST:'East',SOUTHEAST:'Southeast',SOUTH:'South',WEST:'West',NORTHWEST:'Northwest',OTHER:'Other'};
+const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s\-/(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+let COMMS=[];
+async function loadComms(){
+ let rows;try{rows=JSON.parse(sessionStorage.getItem('yycComms')||'null')}catch(x){}
+ if(!rows){rows=await (await fetch('https://data.calgary.ca/resource/surr-xmvs.json?'+new URLSearchParams({$select:'name,sector,simplify_preserve_topology(multipolygon,0.0004) as g',$limit:500}))).json();
+  try{sessionStorage.setItem('yycComms',JSON.stringify(rows))}catch(x){}}
+ COMMS=rows.filter(r=>r.name&&r.g).map(r=>{const polys=(r.g.type==='Polygon'?[r.g.coordinates]:r.g.coordinates).map(p=>p[0]);
+  let x0=180,x1=-180,y0=90,y1=-90;for(const ring of polys)for(const [x,y] of ring){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  return {name:tc(r.name),sector:SECT.includes(r.sector)?r.sector:'OTHER',polys,bb:[x0,y0,x1,y1],c:[(y0+y1)/2,(x0+x1)/2]}})}
+function inRing(x,y,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
+function commAt(lat,lon){for(const c of COMMS){const b=c.bb;if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;if(c.polys.some(r=>inRing(lon,lat,r)))return c}return null}
+const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,dy=(b[0]-a[0])*r,dx=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r);return R*Math.hypot(dx,dy)};
+
+// ---------- state ----------
+const P=new URLSearchParams(location.search);
+let st={items:[],sel:new Set((P.get('type')||'').split('|').filter(Boolean)),comm:new Set((P.get('comm')||'').split('|').filter(Boolean)),home:null,view:P.get('comm')?'custom':'',open:new Set()};
+if(P.get('q'))$('q').value=P.get('q');
+window.YYC_SHARE_EXTRA=()=>({comm:[...st.comm].join('|'),type:[...st.sel].join('|'),q:$('q').value.trim()});
+
+async function loadAll(){
+ const days=90,end=new Date(Date.now()+days*864e5),now=new Date(new Date().setHours(0,0,0,0));const items=[];
+ $('status').textContent='Loading events across Calgary…';
+ const city=fetch('https://data.calgary.ca/resource/n625-9k5x.json?'+new URLSearchParams({$limit:3000})).then(x=>x.json()).then(rows=>{
+  for(const x of rows){const d=cityDate(x.next_date_times);if(d&&(d>end||d<now))continue;const p=x.point?.coordinates;if(!p)continue;
+   const cat=/program|class|lesson|camp|drop/i.test((x.event_type||'')+' '+(x.event_group||''))?'City program':'City event';
+   items.push({title:x.title,date:d,when:x.next_date_times,where:x.address,org:x.host_organization,type:x.event_type,more:(n=>n>1?`Also on ${n-1} other date${n>2?'s':''}`:'')((x.all_dates||'').split('<br>').length),url:x.more_info_url,pt:[p[1],p[0]],cat})}}).catch(()=>{st.cityErr=true});
+ const tmP=KEY?tm('events.json',{latlong:'51.045,-114.065',radius:40,unit:'km',sort:'date,asc',size:200,startDateTime:new Date().toISOString().slice(0,19)+'Z',endDateTime:end.toISOString().slice(0,19)+'Z'}).then(e=>{
+  for(const x of e._embedded?.events||[]){const v=x._embedded?.venues?.[0];const la=+v?.location?.latitude,lo=+v?.location?.longitude;if(!isFinite(la))continue;
+   const seg=x.classifications?.[0]?.segment?.name;const cat=/saddledome/i.test(v?.name||'')?'Saddledome':seg==='Music'?'Concerts':COLORS[seg]?seg:'Other';
+   const d=new Date(x.dates?.start?.dateTime||x.dates?.start?.localDate);
+   items.push({title:x.name,date:d,when:fmtD(d)+(x.dates?.start?.dateTime?' · '+fmtT(d):''),where:v?.name,type:x.classifications?.[0]?.genre?.name,url:x.url,pt:[la,lo],cat,tickets:true})}}).catch(()=>{}):Promise.resolve();
+ const oth=otherEvents(days).then(async data=>{st.otherFailed=!!data.failed;const ks=(data.events||[]).map(x=>venueKey(x.addr));await geoVenues(ks);items.push(...otherItems(data,end,now));return {data,ks}});
+ await Promise.all([city,tmP,oth,commsP]);
+ const place=i=>{const c=commAt(i.pt[0],i.pt[1]);i.comm=c?c.name:'';i.sector=c?c.sector:'OTHER'};
+ items.forEach(place);st.items=items.sort((a,b)=>(a.date||end)-(b.date||end));render();
+ const o=await oth;
+ if(await nominatimVenues(o.ks,12)){const extra=otherItems(o.data,end,now).filter(i=>!items.some(j=>j.url===i.url&&+j.date===+i.date));extra.forEach(place);st.items.push(...extra);st.items.sort((a,b)=>(a.date||end)-(b.date||end));render()}}
+
+// ---------- address (optional): sets "your community" and "nearby" ----------
+function nearby(){if(!st.home)return [];return COMMS.filter(c=>c.name===st.home.comm||dist([st.home.lat,st.home.lon],c.c)<=3000).map(c=>c.name)}
+function setView(v){st.view=v;st.comm.clear();
+ if(v==='mine'&&st.home?.comm)st.comm.add(st.home.comm);
+ if(v==='near')nearby().forEach(n=>st.comm.add(n));
+ st.open=new Set([...st.comm].map(n=>COMMS.find(c=>c.name===n)?.sector));render()}
+async function go(p){await commsP;const c=commAt(p.lat,p.lon);st.home={lat:p.lat,lon:p.lon,comm:c?c.name:'',label:p.label};
+ if(!P.get('comm')||st.view!=='custom')setView(c?'near':'all');else render()}
+
+// ---------- render ----------
+const text=i=>(i.title+' '+(i.where||'')+' '+(i.org||'')+' '+(i.type||'')+' '+i.cat+' '+(i.comm||'')).toLowerCase();
+function render(){
+ if(!COMMS.length&&!st.items.length)return;
+ const days=+$('days').value,end=new Date(Date.now()+days*864e5);
+ const q=$('q').value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+ const base=st.items.filter(i=>(!i.date||i.date<=end)&&words.every(w=>text(i).includes(w)));
+ const inArea=i=>!st.comm.size||st.comm.has(i.comm);
+ // type chips count events in the chosen area; community counts follow the chosen types
+ const areaItems=base.filter(inArea);
+ const cats=[...new Set(base.map(i=>i.cat))].sort((a,b)=>Object.keys(COLORS).indexOf(a)-Object.keys(COLORS).indexOf(b));
+ YYC_CHIPS($('chips'),cats.map(k=>({k,c:COLORS[k]||'#6b7b83',n:areaItems.filter(i=>i.cat===k).length})),st.sel,render);
+ const typeItems=base.filter(i=>!st.sel.size||st.sel.has(i.cat));
+ const cnt={};for(const i of typeItems)if(i.comm)cnt[i.comm]=(cnt[i.comm]||0)+1;
+ renderArea(cnt);
+ const it=typeItems.filter(inArea);
+ const where=st.comm.size?(st.comm.size===1?[...st.comm][0]:st.comm.size+' communities'):'all of Calgary';
+ $('status').innerHTML=`<b>${it.length}</b> events in <b>${esc(where)}</b>, ${esc($('days').selectedOptions[0].text.toLowerCase())}${q?` matching “${esc($('q').value.trim())}”`:''}${st.cityErr?'. City events did not load.':''}${st.otherFailed?'. Downtown and campus calendars did not load.':''}`;
+ const h=st.home?[st.home.lat,st.home.lon]:null;
+ $('list').innerHTML=it.length?it.slice(0,300).map(i=>`<li class="item" style="--c:${COLORS[i.cat]||'#6b7b83'}"><div class="meta"><span class="k">${esc(i.cat)}</span><span class="cm">${esc(i.comm||'Outside City communities')}${i.comm?' · '+SNAME[i.sector]:''}</span>${h?`<span>${km(dist(h,i.pt))} away</span>`:''}${i.type?`<span>${esc(i.type)}</span>`:''}</div><div class="t">${esc(i.title)}</div><div class="s">${esc(i.when||'Date to be announced')}${i.where?' · '+esc(i.where):''}</div>${i.org||i.more?`<div class="s">${esc([i.org,i.more].filter(Boolean).join(' · '))}</div>`:''}<div class="a">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${i.tickets?'Tickets And Details':'Details And Registration'}</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${i.pt[0]},${i.pt[1]}" target="_blank" rel="noopener">Directions</a></div></li>`).join(''):`<li class="item" style="--c:var(--line)">No events match.${st.comm.size?' Try nearby communities or all of Calgary.':''}${q?' Try a different search.':''}</li>`;
+}
+function renderArea(cnt){
+ const f=$('cf').value.trim().toLowerCase();
+ const views=[['mine','My Community',!!st.home?.comm],['near','My Community And Nearby',!!st.home?.comm],['all','All Of Calgary',true]];
+ $('views').innerHTML=views.filter(v=>v[2]).map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${st.view===k||(k==='all'&&!st.comm.size)}">${l}</button>`).join('')+(st.home?.comm?'':'<span class="hint">Add your address above to see your community.</span>');
+ for(const b of $('views').querySelectorAll('button'))b.onclick=()=>setView(b.dataset.v);
+ $('ahint').innerHTML=st.comm.size?`<b>${st.comm.size} selected</b><button type="button" id="aclr">Clear Selection</button>`:'Showing all communities. Pick one or more.';
+ if($('aclr'))$('aclr').onclick=()=>setView('all');
+ const html=[...SECT,'OTHER'].map(s=>{
+  const cs=COMMS.filter(c=>c.sector===s&&(f?c.name.toLowerCase().includes(f):(cnt[c.name]||st.comm.has(c.name)))).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!cs.length)return '';const tot=cs.reduce((n,c)=>n+(cnt[c.name]||0),0),on=cs.filter(c=>st.comm.has(c.name)).length;
+  const open=f||st.open.has(s);
+  return `<details class="sec" data-s="${s}"${open?' open':''}><summary><span>${SNAME[s]}</span>${on?`<span class="on">${on} ✓</span>`:''}<span class="tot">${tot}</span><button type="button" class="all" data-s="${s}">${on===cs.length?'Clear':'All'}</button></summary><div class="cl">${cs.map(c=>`<button type="button" class="cr" data-c="${esc(c.name)}" aria-pressed="${st.comm.has(c.name)}"><span class="ck">${st.comm.has(c.name)?'✓':''}</span>${esc(c.name)}${c.name===st.home?.comm?' <i>(yours)</i>':''}<b>${cnt[c.name]||0}</b></button>`).join('')}</div></details>`}).join('');
+ $('secs').innerHTML=html||'<p class="hint">No communities match.</p>';
+ for(const d of $('secs').querySelectorAll('details'))d.ontoggle=()=>{d.open?st.open.add(d.dataset.s):st.open.delete(d.dataset.s)};
+ for(const b of $('secs').querySelectorAll('.cr'))b.onclick=()=>{const n=b.dataset.c;st.comm.has(n)?st.comm.delete(n):st.comm.add(n);st.view='custom';render()};
+ for(const b of $('secs').querySelectorAll('.all'))b.onclick=e=>{e.preventDefault();const s=b.dataset.s;const cs=[...$('secs').querySelectorAll(`details[data-s="${s}"] .cr`)].map(x=>x.dataset.c);
+  const allOn=cs.every(n=>st.comm.has(n));cs.forEach(n=>allOn?st.comm.delete(n):st.comm.add(n));st.view='custom';st.open.add(s);render()};
+}
+$('q').oninput=render;$('cf').oninput=render;$('days').onchange=render;
+
+const commsP=loadComms().catch(()=>{st.commErr=true});
+saddledome();loadAll();YYC.form(go);
+}
+</script>
+<script src="../info.js"></script>
+</body>
+</html>
