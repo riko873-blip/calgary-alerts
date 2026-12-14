@@ -149,7 +149,7 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
   <ol class="list" id="list"></ol>
  </div>
 </main>
-<footer class="wrap">Events: City of Calgary Open Data (City of Calgary Events) and Ticketmaster Discovery API. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="wrap">Events: City of Calgary Open Data (City of Calgary Events), the Downtown Calgary events calendar (exploredowntownyyc.com), UCalgary Students’ Union events and the Ticketmaster Discovery API. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -161,7 +161,7 @@ const SD=[51.0374,-114.0519];
 const fmtD=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
 const fmtT=d=>d&&!isNaN(d)?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
 const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
-const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Other':'#6b7b83'};
+const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Bars & Restaurants':'#c2410c','Community':'#0f766e','Campus':'#b8860b','Other':'#6b7b83'};
 let st={center:null,items:[],on:{},label:''};
 
 // ---------- Saddledome banner ----------
@@ -198,6 +198,48 @@ $('radius').onchange=$('days').onchange=()=>{if(st.center)go(st.center)};
 function cityDate(s){if(!s)return null;const m=String(s).match(/([A-Za-z]+)\s+(\d{1,2})\s+(\d{4})(?:\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m)?/i);if(!m)return null;
  let h=m[4]?+m[4]%12+(/p/i.test(m[6])?12:0):0;const d=new Date(`${m[1]} ${m[2]}, ${m[3]}`);if(isNaN(d))return null;d.setHours(h,m[5]?+m[5]:0);d.allDay=!m[4];return d}
 
+
+// ---------- other organizations' calendars, via our /api/events function (Cloudflare) ----------
+const SUF={STREET:'ST',AVENUE:'AV',AVE:'AV',DRIVE:'DR',ROAD:'RD',BOULEVARD:'BV',BLVD:'BV',CRESCENT:'CR',CLOSE:'CL',PLACE:'PL',COURT:'CO',WAY:'WY',TRAIL:'TR',GATE:'GA',LANE:'LN',PARKWAY:'PY',SQUARE:'SQ',TERRACE:'TC',CIRCLE:'CI',PLAZA:'PZ',CENTRE:'CE',MEWS:'ME',PARK:'PA'};
+function venueKey(a){
+ let p=String(a||'').split(/,|\|/).map(x=>x.trim()).find(x=>/^\d+\s*[-–]?\s*\d*[A-Za-z]*\s+\S/.test(x)&&!/floor|level|suite/i.test(x));if(!p)return '';
+ p=p.replace(/^(\d+)\s*[-–]\s*(\d+(st|nd|rd|th))\b/i,'$1 $2').replace(/^\d+\s*[-–]\s*(\d+\s)/,'$1');
+ p=p.toUpperCase().replace(/[.#]/g,'').replace(/\b(NORTH|SOUTH)\s?(WEST|EAST)\b/g,(m,a,b)=>a[0]+b[0]).split(/\s+/).map(w=>SUF[w]||w.replace(/^(\d+)(ST|ND|RD|TH)$/,'$1')).join(' ');
+ const m=p.match(/^(.*?\b(NW|NE|SW|SE))\b/);return (m?m[1]:p).trim()}
+let VG={};try{VG=JSON.parse(localStorage.getItem('yycVenueGeo')||'{}')}catch(x){}
+const saveVG=()=>{try{localStorage.setItem('yycVenueGeo',JSON.stringify(VG))}catch(x){}};
+async function geoVenues(keys){
+ const need=[...new Set(keys)].filter(k=>k&&!(k in VG)&&!/'/.test(k));
+ for(let i=0;i<need.length;i+=40){const b=need.slice(i,i+40);
+  try{const rows=await (await fetch('https://data.calgary.ca/resource/9zvu-p8uz.json?'+new URLSearchParams({$select:'address,latitude,longitude',$where:`address in (${b.map(k=>`'${k}'`).join(',')})`,$limit:200}))).json();
+   for(const r of rows)if(isFinite(+r.latitude))VG[r.address]=[+r.latitude,+r.longitude]}catch(x){}}
+ saveVG()}
+let nomBusy=false;
+async function nominatimVenues(keys,max){ // fallback for addresses the City parcel list doesn't have; polite: one a second, cached on this device
+ if(nomBusy)return 0;nomBusy=true;
+ let n=0;for(const k of [...new Set(keys)]){if(!k||k in VG)continue;if(n++>=max)break;
+  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:k+', Calgary, Alberta',format:'jsonv2',limit:1,countrycodes:'ca'}))).json();VG[k]=r[0]?[+r[0].lat,+r[0].lon]:0}catch(x){}
+  await new Promise(z=>setTimeout(z,1100))}
+ nomBusy=false;saveVG();return n}
+const BAR=/\b(bar|pub|brew|brewing|brewery|brewpub|lounge|tavern|grill|restaurant|cafe|café|kitchen|taproom|taphouse|bistro|eatery|saloon|roadhouse|cocktail|wine|espresso|coffee|diner|beer|distill)/i;
+function otherCat(e){const c=(e.cats||[]).join(' ');
+ if(/food|drink/i.test(c)||BAR.test(e.venue))return 'Bars & Restaurants';
+ if(/music|concert/i.test(c))return 'Concerts';
+ if(/theatre|comedy|dance|film|museum|galler/i.test(c))return 'Arts & Theatre';
+ if(/sport|fitness/i.test(c))return 'Sports';
+ if(/family/i.test(c))return 'Family';
+ return /students/i.test(e.src)?'Campus':'Community'}
+let otherCache={};
+async function otherEvents(days){
+ if(location.protocol==='file:')return [];
+ if(!otherCache[days])otherCache[days]=fetch('api/events?days='+Math.min(days,90)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete otherCache[days];return {events:[],failed:true}});
+ return otherCache[days]}
+function otherItems(data,end,now){const out=[];
+ for(const e of data.events||[]){const d=new Date(String(e.start).replace(' ','T'));if(isNaN(d)||d>end)continue;const fin=e.end?new Date(String(e.end).replace(' ','T')):d;if(fin<now)continue;
+  const k=venueKey(e.addr);const g=e.lat&&e.lon?[e.lat,e.lon]:VG[k];if(!g)continue;
+  out.push({title:e.title,date:d,when:fmtD(d<now?now:d)+(e.allDay||d<now?'':' · '+fmtT(d))+(e.end&&fin-d>864e5?' – '+fmtD(fin):''),where:e.venue||e.addr,org:'Listed on '+e.src,type:e.cost?e.cost:'',url:e.url,pt:g,cat:otherCat(e)})}
+ return out}
+
 async function go(c){st.center=c;const r=+$('radius').value,days=+$('days').value;
  home&&home.remove();ring&&ring.remove();
  home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(map);
@@ -213,18 +255,22 @@ async function go(c){st.center=c;const r=+$('radius').value,days=+$('days').valu
    const seg=x.classifications?.[0]?.segment?.name;const cat=/saddledome/i.test(v?.name||'')?'Saddledome':['Music'].includes(seg)?'Concerts':COLORS[seg]?seg:seg==='Sports'?'Sports':'Other';
    const d=new Date(x.dates?.start?.dateTime||x.dates?.start?.localDate);
    items.push({title:x.name,date:d,when:fmtD(d)+(x.dates?.start?.dateTime?' · '+fmtT(d):''),where:v?.name,type:x.classifications?.[0]?.genre?.name,url:x.url,pt:[la,lo],cat,tickets:true})}}).catch(()=>{}):Promise.resolve();
- await Promise.all([city,tmP]);
+ const oth=otherEvents(days).then(async data=>{st.otherFailed=!!data.failed;const ks=(data.events||[]).map(x=>venueKey(x.addr));await geoVenues(ks);items.push(...otherItems(data,end,now));return {data,ks}});
+ await Promise.all([city,tmP,oth]);
  for(const i of items)i.d=map.distance(c,i.pt);
  st.items=items.filter(i=>i.d<=r).sort((a,b)=>(a.date||end)-(b.date||end));
  const cats=[...new Set(st.items.map(i=>i.cat))];cats.forEach(k=>{if(!(k in st.on))st.on[k]=true});
- render()}
+ render();
+ // Look up any venues the City address list didn't know, a few at a time, then refresh.
+ const o=await oth;const run=st.run=(st.run||0)+1;
+ if(await nominatimVenues(o.ks,12)&&run===st.run&&st.center===c){const extra=otherItems(o.data,end,now).filter(i=>!items.some(j=>j.url===i.url&&+j.date===+i.date));for(const i of extra)i.d=map.distance(c,i.pt);st.items.push(...extra.filter(i=>i.d<=r));st.items.sort((a,b)=>(a.date||end)-(b.date||end));[...new Set(st.items.map(i=>i.cat))].forEach(k=>{if(!(k in st.on))st.on[k]=true});render()}}
 
 function render(){
  const cats=[...new Set(st.items.map(i=>i.cat))];
  $('chips').innerHTML=cats.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="${st.on[k]}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[k]||'#6b7b83'};margin-right:6px"></span>${esc(k)} ${st.items.filter(i=>i.cat===k).length}</button>`).join('');
  for(const b of $('chips').children)b.onclick=()=>{st.on[b.dataset.k]=!st.on[b.dataset.k];render()};
  const it=st.items.filter(i=>st.on[i.cat]);
- $('status').textContent=`${it.length} events within ${$('radius').selectedOptions[0].text.replace('All of Calgary','Calgary')} of ${st.label}, ${$('days').selectedOptions[0].text.toLowerCase()}${st.cityErr?'. City events did not load.':''}${KEY?'':'. Concerts and ticketed shows will appear once a Ticketmaster key is added.'}`;
+ $('status').textContent=`${it.length} events within ${$('radius').selectedOptions[0].text.replace('All of Calgary','Calgary')} of ${st.label}, ${$('days').selectedOptions[0].text.toLowerCase()}${st.cityErr?'. City events did not load.':''}${st.otherFailed?'. Downtown and campus calendars did not load.':''}${KEY?'':'. Concerts and ticketed shows will appear once a Ticketmaster key is added.'}`;
  layer.clearLayers();
  it.forEach((i,n)=>{mk[n]=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:COLORS[i.cat]||'#6b7b83',fillOpacity:1}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.when||'')}<br>${esc(i.where||'')}`).addTo(layer)});
  $('list').innerHTML=it.length?it.slice(0,300).map((i,n)=>`<li class="item" style="--c:${COLORS[i.cat]||'#6b7b83'}" data-n="${n}"><div class="meta"><span class="k">${esc(i.cat)}</span><span>${km(i.d)} away</span>${i.type?`<span>${esc(i.type)}</span>`:''}</div><div class="t">${esc(i.title)}</div><div class="s">${esc(i.when||'Date to be announced')}${i.where?' · '+esc(i.where):''}</div>${i.org||i.more?`<div class="s">${esc([i.org,i.more].filter(Boolean).join(' · '))}</div>`:''}<div class="a">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${i.tickets?'Tickets And Details':'Details And Registration'}</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${i.pt[0]},${i.pt[1]}" target="_blank" rel="noopener">Directions</a></div></li>`).join(''):'<li class="item" style="--c:var(--line)">No events found. Try a larger area or a longer time window.</li>';
