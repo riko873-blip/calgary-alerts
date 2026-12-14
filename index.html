@@ -72,6 +72,7 @@ header{padding-inline:24px}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:13px;align-items:center;color:var(--mute)}
 .presets button{font-size:13px;padding:4px 11px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
 .presets button[aria-pressed=true]{border-color:var(--accent);color:var(--ink)}
+.abanner[hidden]{display:none!important}
 .abanner{display:flex;flex-direction:column;gap:6px;padding:12px 24px;background:#b71c1c;color:#fff}
 .abanner .a{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .abanner b{font-size:16px}.abanner a{color:#fff;font-weight:700}
@@ -86,6 +87,15 @@ header{padding-inline:24px}
 .tile.wide{grid-column:1/-1}
 .tile a{color:var(--accent);font-weight:700;font-size:13px}
 .aq{display:inline-block;padding:0 8px;border-radius:8px;color:#fff;margin-right:6px}
+.row{border:1px solid transparent!important}
+.row[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,transparent)!important;border-color:var(--c)!important;font-weight:700}
+.row .box{border-radius:50%!important;width:18px!important;height:18px!important;border:0!important;background:var(--c)!important;color:#fff;font-size:12px;font-weight:900;display:grid!important;place-items:center;line-height:1}
+.row[aria-pressed=false] .box{transform:scale(.7)}
+.selinfo{font-weight:800;color:var(--ink)}
+.row .box::after{display:none!important}
+.row[aria-pressed=false] .lb{opacity:1!important}
+.row.dim .lb,.row.dim .n{opacity:.5}
+.presets .clr{border-style:dashed!important}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
 .bar select{min-height:38px;font-size:14px}
 #q{flex:1 1 160px;min-height:38px;font-size:15px}
@@ -231,11 +241,14 @@ const SOURCES=[
 ];
 
 const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
-try{const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');Object.assign(state.enabled,s.enabled||{});if(s.addr)$('addr').value=s.addr;if(s.radius)$('radius').value=s.radius;if(s.days)$('days').value=s.days}catch(e){}
-SOURCES.forEach(s=>{if(!(s.key in state.enabled))state.enabled[s.key]=!s.off});
-try{const sh=window.YYC_SHARE?.params?.show;if(sh){const on=sh.split(',');SOURCES.forEach(s=>state.enabled[s.key]=on.includes(s.key))}}catch(e){}
-window.YYC_SHARE_EXTRA=()=>({show:SOURCES.filter(s=>state.enabled[s.key]).map(s=>s.key).join(',')});
-const save=()=>{try{localStorage.setItem('yycAlerts',JSON.stringify({enabled:state.enabled,addr:$('addr').value,radius:$('radius').value,days:$('days').value}))}catch(e){}};
+let SEL=new Set();
+try{const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');SEL=new Set(s.sel||[]);if(s.addr)$('addr').value=s.addr;if(s.radius)$('radius').value=s.radius;if(s.days)$('days').value=s.days}catch(e){}
+// Include model: nothing selected = show everything; selecting types shows only those.
+const applySel=()=>SOURCES.forEach(s=>state.enabled[s.key]=!SEL.size||SEL.has(s.key));
+try{const sh=window.YYC_SHARE?.params?.show;if(sh){SEL=new Set(sh.split(',').filter(k=>SOURCES.some(s=>s.key===k)))}}catch(e){}
+applySel();
+window.YYC_SHARE_EXTRA=()=>({show:[...SEL].join(',')});
+const save=()=>{try{localStorage.setItem('yycAlerts',JSON.stringify({sel:[...SEL],addr:$('addr').value,radius:$('radius').value,days:$('days').value}))}catch(e){}};
 
 const fmt=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
 const ago=d=>{if(!d||isNaN(d))return'';const m=(Date.now()-d)/6e4;if(m<0)return fmt(d);if(m<60)return Math.round(m)+' min ago';if(m<1440)return Math.round(m/60)+' h ago';if(m<10080)return Math.round(m/1440)+' days ago';return fmt(d)};
@@ -317,19 +330,20 @@ async function run(){
 }
 
 const GROUPS=[['Getting Around',['traffic','detour','roadproj']],['Development',['notice','dp','landuse','bp']],['Utilities And 311',['water','311']]];
-const PRESETS=[['Everything',()=>true],['Commute',k=>GROUPS[0][1].includes(k)],['Neighborhood Changes',k=>GROUPS[1][1].includes(k)]];
+const PRESETS=[['Everything',[]],['Commute',GROUPS[0][1]],['Neighborhood Changes',GROUPS[1][1]]];
 const byKey=k=>SOURCES.find(s=>s.key===k);
-function setAll(f){for(const s of SOURCES)state.enabled[s.key]=!!f(s.key);save();renderCats();render()}
+const same=(a,b)=>a.size===b.length&&b.every(k=>a.has(k));
+function pick(keys){SEL=new Set(keys);applySel();save();renderCats();render()}
 function renderCats(){
  const cnt=k=>state.errors[k]?'!':(state.counts[k]??'');
- $('presets').innerHTML='Quick Views:'+PRESETS.map(([n,f],i)=>`<button type="button" data-p="${i}" aria-pressed="${SOURCES.every(s=>!!state.enabled[s.key]===!!f(s.key))}">${n}</button>`).join('');
- for(const b of $('presets').querySelectorAll('button'))b.onclick=()=>setAll(PRESETS[b.dataset.p][1]);
- $('cats').innerHTML=GROUPS.map(([g,keys],gi)=>{const on=keys.filter(k=>state.enabled[k]).length;
+ $('presets').innerHTML=(SEL.size?`<span class="selinfo">${SEL.size} type${SEL.size>1?'s':''} selected</span> ·`:'<span>Showing all types. Click one or more to narrow it down.</span> ·')+' Quick Views:'+PRESETS.map(([n,keys],i)=>`<button type="button" data-p="${i}" aria-pressed="${same(SEL,keys)}">${n}</button>`).join('')+(SEL.size?`<button type="button" class="clr" data-clear="1">Clear Selection</button>`:'');
+ for(const b of $('presets').querySelectorAll('button'))b.onclick=()=>b.dataset.clear?pick([]):pick(PRESETS[b.dataset.p][1]);
+ $('cats').innerHTML=GROUPS.map(([g,keys],gi)=>{const nsel=keys.filter(k=>SEL.has(k)).length;
   const tot=keys.reduce((a,k)=>a+(state.enabled[k]&&typeof state.counts[k]==='number'?state.counts[k]:0),0);
-  return `<section class="g"><div class="gh"><b>${g}</b><span class="tot">${tot}</span><button type="button" data-g="${gi}">${on===keys.length?'None':'All'}</button></div>`+
-  keys.map(k=>{const s=byKey(k);return `<button type="button" class="row${state.errors[k]?' err':''}" style="--c:${s.color}" data-k="${k}" aria-pressed="${!!state.enabled[k]}" title="${state.errors[k]?'Error: '+esc(state.errors[k]):'Show or hide'}"><span class="box"></span><span class="lb">${s.label}</span><span class="n">${cnt(k)}</span></button>`}).join('')+'</section>'}).join('');
- for(const b of $('cats').querySelectorAll('.row'))b.onclick=()=>{const k=b.dataset.k;state.enabled[k]=!state.enabled[k];save();renderCats();render()};
- for(const b of $('cats').querySelectorAll('.gh button'))b.onclick=()=>{const keys=GROUPS[b.dataset.g][1];const all=keys.every(k=>state.enabled[k]);for(const k of keys)state.enabled[k]=!all;save();renderCats();render()};
+  return `<section class="g${nsel?' has':''}"><div class="gh"><b>${g}</b><span class="tot">${tot}</span><button type="button" data-g="${gi}">${nsel===keys.length?'Clear':'All'}</button></div>`+
+  keys.map(k=>{const s=byKey(k);return `<button type="button" class="row${state.errors[k]?' err':''}${SEL.size&&!SEL.has(k)?' dim':''}" style="--c:${s.color}" data-k="${k}" aria-pressed="${SEL.has(k)}" title="${state.errors[k]?'Error: '+esc(state.errors[k]):SEL.has(k)?'Selected. Click to unselect':'Click to select. You can pick several'}"><span class="box">${SEL.has(k)?'✓':''}</span><span class="lb">${s.label}</span><span class="n">${cnt(k)}</span></button>`}).join('')+'</section>'}).join('');
+ for(const b of $('cats').querySelectorAll('.row'))b.onclick=()=>{const k=b.dataset.k;SEL.has(k)?SEL.delete(k):SEL.add(k);pick([...SEL])};
+ for(const b of $('cats').querySelectorAll('.gh button'))b.onclick=()=>{const keys=GROUPS[b.dataset.g][1];const all=keys.every(k=>SEL.has(k));for(const k of keys)all?SEL.delete(k):SEL.add(k);pick([...SEL])};
 }
 
 function render(){

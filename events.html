@@ -121,7 +121,6 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
 .item .a{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.item .a a{color:var(--accent);text-transform:capitalize}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{min-height:36px;font-size:14px;border-radius:999px;text-transform:capitalize}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
 .item .a a[target=_blank]::after{content:" ↗";font-size:.85em}
 .more-ev{font-size:14px;color:var(--mute);margin:-2px 0 12px}.more-ev a{color:var(--accent);font-weight:700;text-underline-offset:3px}.more-ev a::after{content:" ↗";font-size:.85em}
@@ -166,7 +165,7 @@ const fmtD=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month
 const fmtT=d=>d&&!isNaN(d)?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
 const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
 const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Bars & Restaurants':'#c2410c','Community':'#0f766e','Campus':'#b8860b','Other':'#6b7b83'};
-let st={center:null,items:[],on:{},label:''};
+let st={center:null,items:[],sel:new Set(),label:''};
 
 // ---------- Saddledome banner ----------
 async function tm(path,p){const r=await fetch(TM+path+'?'+new URLSearchParams({apikey:KEY,...p}));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -264,17 +263,15 @@ async function go(c){st.center=c;const r=+$('radius').value,days=+$('days').valu
  await Promise.all([city,tmP,oth]);
  for(const i of items)i.d=map.distance(c,i.pt);
  st.items=items.filter(i=>i.d<=r).sort((a,b)=>(a.date||end)-(b.date||end));
- const cats=[...new Set(st.items.map(i=>i.cat))];cats.forEach(k=>{if(!(k in st.on))st.on[k]=true});
  render();
  // Look up any venues the City address list didn't know, a few at a time, then refresh.
  const o=await oth;const run=st.run=(st.run||0)+1;
- if(await nominatimVenues(o.ks,12)&&run===st.run&&st.center===c){const extra=otherItems(o.data,end,now).filter(i=>!items.some(j=>j.url===i.url&&+j.date===+i.date));for(const i of extra)i.d=map.distance(c,i.pt);st.items.push(...extra.filter(i=>i.d<=r));st.items.sort((a,b)=>(a.date||end)-(b.date||end));[...new Set(st.items.map(i=>i.cat))].forEach(k=>{if(!(k in st.on))st.on[k]=true});render()}}
+ if(await nominatimVenues(o.ks,12)&&run===st.run&&st.center===c){const extra=otherItems(o.data,end,now).filter(i=>!items.some(j=>j.url===i.url&&+j.date===+i.date));for(const i of extra)i.d=map.distance(c,i.pt);st.items.push(...extra.filter(i=>i.d<=r));st.items.sort((a,b)=>(a.date||end)-(b.date||end));render()}}
 
 function render(){
  const cats=[...new Set(st.items.map(i=>i.cat))];
- $('chips').innerHTML=cats.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="${st.on[k]}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORS[k]||'#6b7b83'};margin-right:6px"></span>${esc(k)} ${st.items.filter(i=>i.cat===k).length}</button>`).join('');
- for(const b of $('chips').children)b.onclick=()=>{st.on[b.dataset.k]=!st.on[b.dataset.k];render()};
- const it=st.items.filter(i=>st.on[i.cat]);
+ YYC_CHIPS($('chips'),cats.map(k=>({k,c:COLORS[k]||'#6b7b83',n:st.items.filter(i=>i.cat===k).length})),st.sel,render);
+ const it=st.items.filter(i=>!st.sel.size||st.sel.has(i.cat));
  $('status').textContent=`${it.length} events within ${$('radius').selectedOptions[0].text.replace('All of Calgary','Calgary')} of ${st.label}, ${$('days').selectedOptions[0].text.toLowerCase()}${st.cityErr?'. City events did not load.':''}${st.otherFailed?'. Downtown and campus calendars did not load.':''}${KEY?'':'. Concerts and ticketed shows will appear once a Ticketmaster key is added.'}`;
  layer.clearLayers();
  it.forEach((i,n)=>{mk[n]=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:COLORS[i.cat]||'#6b7b83',fillOpacity:1}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.when||'')}<br>${esc(i.where||'')}`).addTo(layer)});

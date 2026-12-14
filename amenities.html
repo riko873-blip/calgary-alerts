@@ -19,7 +19,6 @@
 @media(max-width:900px){#map{position:relative;height:45vh}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chips button{min-height:36px;font-size:14px;border-radius:999px;display:flex;align-items:center;gap:7px;padding:0 12px}
-.chips button[aria-pressed=false]{opacity:.45}
 .chips .dot{width:11px;height:11px;border-radius:50%}
 .chips .n{font-weight:800}
 .grp{margin-bottom:16px}
@@ -79,18 +78,17 @@ const CATS=[
  {k:'Courts And Skate Parks',c:'#6a1b9a',poly:true,load:async(p,r)=>(await YYC.soda('vr9r-mchr',{$where:`asset_type in ('TENNIS','PICKLEBALL','BASKETBALL','SKATE PARK','BIKE PUMP TRACK','TOBOGGAN HILL','VOLLEYBALL') AND life_cycle_status='ACTIVE' AND intersects(the_geom, '${box(p.lat,p.lon,r)}')`,$limit:300})).map(s=>({name:tc(s.asset_type)+(s.number_courts>1?` (${s.number_courts} courts)`:''),sub:[tc(s.location_detail),s.asset_class&&tc(s.asset_class)].filter(Boolean).join(' · '),geo:s.the_geom}))},
  {k:'Rec Centres, Pools And Arenas',c:'#c2185b',load:async(p,r)=>(await YYC.soda('hxfu-6d96',{$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r})`,$limit:100})).map(s=>({name:tc(s.facility_name||s.complex_name),sub:[s.facility_type,tc(s.address),s.complex_name&&s.complex_name!==s.facility_name?tc(s.complex_name):''].filter(Boolean).join(' · '),pt:[s.point.coordinates[1],s.point.coordinates[0]],links:[...(s.website?[['Website',/^http/.test(s.website)?s.website:'https://'+s.website]]:[]),...(s.phone?[['Call '+s.phone,'tel:'+String(s.phone).replace(/[^\d]/g,'')]]:[])]}))},
  {k:'Libraries And Community Centres',c:'#00695c',load:async(p,r)=>(await YYC.soda('x34e-bcjz',{$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r}) AND type in ('Library','Community Centre','Attraction','Visitor Info')`,$limit:100})).map(s=>({name:tc(s.name),sub:[s.type,tc(s.address)].filter(Boolean).join(' · '),pt:[s.point.coordinates[1],s.point.coordinates[0]],links:s.type==='Library'?[['Hours And Events','https://calgarylibrary.ca/locations/']]:[]}))}];
-let on={};try{on=JSON.parse(localStorage.getItem('yycAmenOn')||'{}')}catch(e){}
-CATS.forEach(c=>{if(!(c.k in on))on[c.k]=true});
+let SEL=new Set();try{SEL=new Set(JSON.parse(localStorage.getItem('yycAmenSel')||'[]'))}catch(e){}
+const on=k=>!SEL.size||SEL.has(k);
 let st={items:{},errs:{},p:null},runId=0;const mk={};
 function render(){
  const r=+$('radius').value;
- $('chips').innerHTML=CATS.map(c=>`<button type="button" data-k="${esc(c.k)}" aria-pressed="${on[c.k]}"><span class="dot" style="background:${c.c}"></span>${esc(c.k)} <span class="n">${st.errs[c.k]?'!':(st.items[c.k]?.length??'')}</span></button>`).join('');
- for(const b of $('chips').children)b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];try{localStorage.setItem('yycAmenOn',JSON.stringify(on))}catch(e){}render()};
+ YYC_CHIPS($('chips'),CATS.map(c=>({k:c.k,c:c.c,n:st.errs[c.k]?'!':(st.items[c.k]?.length??'')})),SEL,()=>{try{localStorage.setItem('yycAmenSel',JSON.stringify([...SEL]))}catch(e){}render()});
  layer.clearLayers();if(!st.p)return;
  L.circle([st.p.lat,st.p.lon],{radius:r,color:'#d6127e',weight:2,fillOpacity:.03,interactive:false}).addTo(layer);
  L.circleMarker([st.p.lat,st.p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);
  let html='',n=0;
- for(const c of CATS){if(!on[c.k])continue;const its=st.items[c.k];if(!its)continue;
+ for(const c of CATS){if(!on(c.k))continue;const its=st.items[c.k];if(!its)continue;
   its.forEach((it,i)=>{const id=c.k+i;
    const m=it.geo?L.geoJSON(it.geo,{style:{color:c.c,weight:2,fillColor:c.c,fillOpacity:.25}}):L.circleMarker(it.pt,{radius:7,color:'#fff',weight:2,fillColor:c.c,fillOpacity:1});
    m.bindPopup(`<b>${esc(it.name)}</b><br>${esc(c.k)} · ${m2(it.d)} away`).addTo(layer);mk[id]=m;n++});
