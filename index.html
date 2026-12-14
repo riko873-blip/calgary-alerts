@@ -379,7 +379,7 @@ async function loadConditions(){
  const warns=W?.warnings||[];
  tiles.push(`<div class="tile wide"><span class="l">Weather warnings</span>${W?(warns.length?warns.map(w=>`<span class="v" style="color:#c62828">${esc(w.title.replace(/,\s*Calgary$/i,''))}</span><span class="s">${esc(w.summary.slice(0,180))}</span>`).join(''):'<span class="v" style="color:#2e7d32">None in effect</span>'):'<span class="s">Weather warnings couldn\'t load.</span>'}<span class="s"><a href="https://weather.gc.ca/city/pages/ab-52_metric_e.html" target="_blank" rel="noopener">Calgary forecast ↗</a></span></div>`);
  $('wx').innerHTML=tiles.join('');
- const fb=j?.fireban;const fbOn=fb&&!/^no\b|lifted|not in effect/i.test(fb);
+ const fb=j?.fireban;const fbOn=fb&&!/^no\b|lifted|not in effect|^DEBUG/i.test(fb);
  $('fireban').innerHTML=fb?`<span style="color:${fbOn?'#c62828':'#2e7d32'}">${esc(fb.charAt(0).toUpperCase()+fb.slice(1))}</span>`:'<span class="s">See the City fire ban page</span>';
  const ban=[];for(const w of warns)ban.push(`<div class="a"><b>⚠ ${esc(w.title)}</b><span>${esc(w.summary.slice(0,160))}</span>${w.link?`<a href="${esc(w.link)}" target="_blank" rel="noopener">Details ↗</a>`:''}</div>`);
  if(fbOn)ban.push(`<div class="a"><b>🔥 ${esc(fb)}</b><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener">Details ↗</a></div>`);

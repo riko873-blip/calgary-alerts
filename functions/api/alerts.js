@@ -44,10 +44,10 @@ async function fireban(debug) {
   const r = await fetch('https://www.calgary.ca/safety/fire-bans.html', { headers: UA });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const t = strip((await r.text()).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' '));
-  const m = t.match(/(?:current status|status)\s*:?\s*((?:no |a )?fire (?:ban|restriction|advisory)[^.]{0,60}?(?:in effect|lifted|declared|issued)?)(?=[.\s])/i)
-    || t.match(/((?:there is )?(?:currently )?(?:no )?fire (?:ban|restriction|advisory) (?:is )?(?:currently )?(?:in effect|in place|lifted))/i);
+  const m = t.match(/(there is currently no fire[^.]{0,120}\.)/i) || t.match(/([^.]{0,80}\bfire (?:ban|advisory|restriction)s? (?:is |are )?(?:now |currently )?(?:in effect|in place|issued|declared)[^.]{0,80}\.)/i);
+  if (m && /there is currently no/i.test(m[1])) return 'No fire ban or advisory in effect';
   if (debug && !m) { const i = t.search(/fire (ban|advisory|restriction)/i); return 'DEBUG: ' + t.slice(Math.max(0, i - 300), i + 500); }
-  return m ? m[1].trim() : null;
+  return m ? m[1].replace(/^.*?\b(?=(?:a|an|the)\s[^.]*fire)/i, '').trim() : null;
 }
 export async function onRequestGet({ request, waitUntil }) {
   const key = new Request(new URL('/api/alerts?v=2', request.url));
