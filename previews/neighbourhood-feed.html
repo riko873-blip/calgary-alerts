@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calgary nearby alerts · Neighbourhood Feed preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#1b1a18);--card:light-dark(#fffdf9,#262522);--ink:light-dark(#2b2925,#efebe4);--mute:light-dark(#77716a,#a39d94);--line:light-dark(#e6e0d6,#36342f);--acc:light-dark(#3d6b5a,#8cc7ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+a{color:var(--acc)}
+.col{max-width:640px;margin:0 auto;padding:0 16px}
+.head{position:sticky;top:0;z-index:600;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.head .col{padding-block:12px}
+h1{font-size:28px;line-height:1.1;margin:6px 0 10px;font-weight:800}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);padding:0 14px}
+button{background:var(--acc);color:var(--bg);border:0;font-weight:800;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.pill{flex:none;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:4px 12px;font-size:14px;min-height:34px;color:var(--ink);font-weight:700}
+.pill[aria-pressed=false]{opacity:.45;font-weight:400}
+details.mapbox{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details.mapbox summary{padding:12px 16px;cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+details.mapbox summary::after{content:"Show map ▾";color:var(--acc);font-size:14px}
+details[open].mapbox summary::after{content:"Hide map ▴"}
+#map{height:280px}
+@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}}
+:root[data-theme=light] .leaflet-tile{filter:none}
+:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
+.where{color:var(--mute);font-size:14px;margin:12px 0 0}
+h2{font-size:14px;text-transform:none;color:var(--mute);margin:22px 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}
+h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+ol{list-style:none;margin:0;padding:0;position:relative}
+ol::before{content:"";position:absolute;left:19px;top:4px;bottom:4px;border-left:2px solid var(--line)}
+li.e{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:6px 0}
+.ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-size:18px;position:relative;z-index:1;border:3px solid var(--bg)}
+.bub{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.bub .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.badge{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink);border-radius:10px;padding:0 8px;font-weight:700}
+.bub .t{font-weight:800;line-height:1.3;margin:3px 0}
+.bub .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.bub .a{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700;margin-top:6px}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quick a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:14px}
+footer{font-size:13px;color:var(--mute);padding:24px 16px 40px;text-align:center}
+.preview{background:var(--acc);color:var(--bg);font-size:13px;text-align:center;padding:5px}
+.preview a{color:inherit}
+</style>
+</head>
+<body>
+<div class="preview">Layout preview: Neighbourhood Feed. <a href="../">Back to the live dashboard</a></div>
+<div class="head"><div class="col">
+ <h1>Your neighbourhood</h1>
+ <form id="f"><input id="addr" placeholder="Your Calgary address" aria-label="Address" required>
+  <select id="radius" aria-label="Radius"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option><option value="5000">5 km</option></select>
+  <button aria-label="Search">Go</button></form>
+ <div class="pills" id="pills"></div>
+</div></div>
+<main class="col">
+ <p class="where" id="where">Enter your address to see what's happening around you over the last 30 days.</p>
+ <details class="mapbox" id="mb"><summary id="mapsum">Map</summary><div id="map"></div></details>
+ <div id="feed"></div>
+ <h2>City news</h2>
+ <ol id="news"></ol>
+ <h2>Outages and service changes</h2>
+ <div class="quick" id="quick"></div>
+</main>
+<footer>City of Calgary Open Data · City newsroom · Map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="core.js"></script>
+<script>
+{
+const Y=YYC,$=id=>document.getElementById(id),esc=Y.esc;
+const st={center:null,items:[],counts:{},err:{},on:{},keys:[]};
+Y.SOURCES.forEach(s=>st.on[s.key]=!s.off);
+const saved=Y.store('yycAlerts');if(saved?.addr)$('addr').value=saved.addr;
+const map=L.map('map',{scrollWheelZoom:false}).setView([51.045,-114.065],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+$('mb').addEventListener('toggle',()=>{map.invalidateSize();ring&&map.fitBounds(ring.getBounds())});
+const layer=L.layerGroup().addTo(map);let ring,home;
+function center(c){st.center=c;home&&home.remove();ring&&ring.remove();
+ home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#3d6b5a',fillOpacity:1}).addTo(map);
+ ring=L.circle(c,{radius:+$('radius').value,color:'#3d6b5a',weight:2,fillOpacity:.06}).addTo(map);map.fitBounds(ring.getBounds())}
+$('f').onsubmit=async e=>{e.preventDefault();$('where').textContent='Finding your address…';
+ try{const g=await Y.geocode($('addr').value);if(!g){$('where').textContent='We could not find that address in Calgary.';return}
+  st.label=g.address?.neighbourhood||g.address?.suburb||g.label.split(',')[0];st.keys=Y.areaKeys(g.address);center(g.center);run()}catch(x){$('where').textContent='Address lookup failed.'}};
+$('radius').onchange=()=>{if(st.center){center(st.center);run()}};
+async function run(){st.items=[];st.counts={};st.err={};pills();render();$('where').textContent='Checking City updates…';
+ await Y.fetchAll(st.center,+$('radius').value,30,(s,it,e)=>{st.items.push(...it);st.counts[s.key]=it.length;if(e)st.err[s.key]=e;pills();render()});news()}
+function pills(){$('pills').innerHTML=Y.SOURCES.map(s=>`<button type="button" class="pill" data-k="${s.key}" aria-pressed="${st.on[s.key]}" title="${esc(st.err[s.key]||'')}">${s.icon} ${s.short} ${st.err[s.key]?'!':(st.counts[s.key]??'')}</button>`).join('');
+ for(const b of $('pills').children)b.onclick=()=>{st.on[b.dataset.k]=!st.on[b.dataset.k];pills();render()}}
+const startOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+function group(i){if(!i.date)return'Ongoing';const t=startOf(new Date());if(i.date>=t)return'Today';if(i.date>=new Date(t-6*864e5))return'This week';return'Earlier this month'}
+const ORDER=['Today','This week','Earlier this month','Ongoing'];
+const entry=i=>`<li class="e" style="--c:${i.src.color}"><span class="ic" aria-hidden="true">${i.src.icon}</span><div class="bub"><div class="top"><span class="badge">${Y.km(i.d)}</span><span>${esc(i.src.label)}</span>${i.date?`<span>· ${esc(Y.ago(i.date))}</span>`:''}</div><div class="t">${esc(i.title||'Untitled')}</div>${i.sub?`<div class="s">${esc(i.sub)}</div>`:''}<div class="a">${i.links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${Y.gmaps(...i.pt)}" target="_blank" rel="noopener">Directions</a></div></div></li>`;
+function render(){
+ const it=st.items.filter(i=>st.on[i.src.key]).sort((a,b)=>(b.date||0)-(a.date||0)||a.d-b.d);
+ layer.clearLayers();it.forEach(i=>L.circleMarker(i.pt,{radius:6,color:'#fff',weight:2,fillColor:i.src.color,fillOpacity:1}).bindPopup(esc(i.title)).addTo(layer));
+ if(!st.center){$('feed').innerHTML='';return}
+ $('where').textContent=`${it.length} updates within ${Y.km(+$('radius').value)} of ${st.label}, last 30 days`;
+ $('mapsum').textContent=`Map of ${it.length} updates`;
+ const g={};it.forEach(i=>(g[group(i)]??=[]).push(i));
+ $('feed').innerHTML=it.length?ORDER.filter(k=>g[k]).map(k=>`<h2>${k}</h2><ol>${g[k].slice(0,150).map(entry).join('')}</ol>`).join(''):'<p class="empty">All quiet nearby. Try a larger radius.</p>'}
+async function news(){const n=await Y.loadNews();
+ $('news').innerHTML=n.length?n.map(x=>({...x,hit:st.keys.some(k=>(x.title+' '+x.desc).toLowerCase().includes(k))})).sort((a,b)=>b.hit-a.hit||b.date-a.date).slice(0,5).map(x=>`<li class="e" style="--c:${x.hit?'#d6127e':'#8a8278'}"><span class="ic" aria-hidden="true">✎</span><div class="bub"><div class="top">${x.hit?'<span class="badge">Mentions your area</span>':''}<span>${esc(Y.fmt(x.date))}</span></div><div class="t">${esc(x.title)}</div><div class="a"><a href="${esc(x.link)}" target="_blank" rel="noopener">Read more</a></div></div></li>`).join(''):'<li><a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the City newsroom</a></li>'}
+$('quick').innerHTML=Y.QUICK.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('');
+pills();news();
+if($('addr').value)$('f').requestSubmit();
+}
+</script>
+</body>
+</html>
