@@ -79,6 +79,15 @@ header{padding-inline:24px}
 .abanner .a span{font-size:14px;opacity:.9}
 .cond h2{margin:0 0 10px}
 .cond+.cond{margin-top:22px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+.intro{flex:1 1 520px}
+.wxw{display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;align-items:start;background:color-mix(in srgb,var(--panel) 70%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 14px;max-width:640px;margin-bottom:12px}
+.wxw .c{display:grid;gap:1px;min-width:0}
+.wxw .l{font-size:12px;color:var(--mute);font-weight:700;text-transform:capitalize}
+.wxw .v{font-size:20px;font-weight:800;line-height:1.15}
+.wxw .s{font-size:12px;color:var(--mute)}
+.wxw a{color:var(--accent);font-weight:700;font-size:12px}
+@media(max-width:640px){.wxw{grid-template-columns:1fr 1fr;width:100%}.wxw .c.w{grid-column:1/-1}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;align-content:start}
 .tile .l{font-size:13px;color:var(--mute);text-transform:capitalize}
@@ -92,6 +101,7 @@ header{padding-inline:24px}
 .row .box{border-radius:50%!important;width:18px!important;height:18px!important;border:0!important;background:var(--c)!important;color:#fff;font-size:12px;font-weight:900;display:grid!important;place-items:center;line-height:1}
 .row[aria-pressed=false] .box{transform:scale(.7)}
 .selinfo{font-weight:800;color:var(--ink)}
+.presets>span:not(.selinfo){text-transform:none}
 .row .box::after{display:none!important}
 .row[aria-pressed=false] .lb{opacity:1!important}
 .row.dim .lb,.row.dim .n{opacity:.5}
@@ -135,8 +145,11 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
 <body>
 <header><div class="wrap">
   <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+  <div class="hrow"><div class="intro">
   <h1>What's happening near you in Calgary</h1>
   <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, and 311 requests. Every item links to its source.</p>
+  </div>
+  <div class="wxw" id="wx" aria-label="Air quality and weather"><span class="l">Loading weather…</span></div></div>
   <form id="f">
     <div class="f grow"><label for="addr">Address or place in Calgary</label><div class="sbox"><input id="addr" autocomplete="street-address" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
     <label class="f">Radius<span class="rad"><input id="radius" type="range" min="250" max="5000" step="250" value="1000"><span id="radv">1 km</span></span></label>
@@ -159,10 +172,6 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
     <ol id="list"></ol>
   </div>
   <aside class="side">
-  <section class="cond" aria-labelledby="awh">
-    <h2 id="awh">Air Quality And Weather</h2>
-    <div class="tiles" id="wx"><div class="tile"><span class="l">Loading conditions…</span></div></div>
-  </section>
   <section class="cond" aria-labelledby="esh">
     <h2 id="esh">Emergency And Safety</h2>
     <div class="tiles" id="safety"><div class="tile"><span class="l">Fire ban status</span><span class="v" id="fireban">Loading…</span></div><div class="tile" id="nearSafety"><span class="l">Nearest fire station and police district</span><span class="s">Search an address to see these.</span></div></div>
@@ -372,18 +381,18 @@ function renderNews(){} // City news has its own page now (news.html)
 const AQ=n=>n<=3?['Low risk','#2e7d32']:n<=6?['Moderate risk','#b7950b']:n<=10?['High risk','#e65100']:['Very high risk','#b71c1c'];
 async function loadConditions(){
  let j=null;try{const r=await fetch('api/alerts');if(r.ok)j=await r.json()}catch(e){}
- const W=j?.weather,A=j?.aqhi;const tiles=[];
+ const W=j?.weather,A=j?.aqhi;const tiles=[];const aq=A?Math.round(A.aqhi):null;
  if(W?.current){const t=W.current.title.replace(/^Current Conditions:\s*/i,'');const cond=(W.current.summary.match(/Condition:\s*([^:]+?)(?:\s+[A-Z][a-z]+:|$)/)||[])[1]||'';
-  tiles.push(`<div class="tile"><span class="l">Now in Calgary</span><span class="v">${esc(t)}</span><span class="s">${esc(cond)}</span></div>`)}
- if(A){const [lab,col]=AQ(A.aqhi);tiles.push(`<div class="tile"><span class="l">Air Quality Health Index</span><span class="v"><span class="aq" style="background:${col}">${esc(Math.round(A.aqhi))}</span>${lab}</span><span class="s">Highest Calgary station reading. <a href="https://weather.gc.ca/airquality/pages/abaq-002_e.html" target="_blank" rel="noopener">Details ↗</a></span></div>`)}
+  tiles.push(`<div class="c"><span class="l">Now in Calgary</span><span class="v">${esc(t)}</span><span class="s">${esc(cond)}</span></div>`)}
+ if(A){const [lab,col]=AQ(aq);tiles.push(`<div class="c"><span class="l">Air quality (AQHI)</span><span class="v"><span class="aq" style="background:${col}">${esc(aq)}</span>${lab}</span><span class="s"><a href="https://weather.gc.ca/airquality/pages/abaq-002_e.html" target="_blank" rel="noopener">Details ↗</a></span></div>`)}
  const warns=W?.warnings||[];
- tiles.push(`<div class="tile wide"><span class="l">Weather warnings</span>${W?(warns.length?warns.map(w=>`<span class="v" style="color:#c62828">${esc(w.title.replace(/,\s*Calgary$/i,''))}</span><span class="s">${esc(w.summary.slice(0,180))}</span>`).join(''):'<span class="v" style="color:#2e7d32">None in effect</span>'):'<span class="s">Weather warnings couldn\'t load.</span>'}<span class="s"><a href="https://weather.gc.ca/city/pages/ab-52_metric_e.html" target="_blank" rel="noopener">Calgary forecast ↗</a></span></div>`);
+ tiles.push(`<div class="c w"><span class="l">Weather warnings</span>${W?(warns.length?warns.map(w=>`<span class="v" style="color:#c62828">${esc(w.title.replace(/,\s*Calgary$/i,''))}</span>`).join(''):'<span class="v" style="color:#2e7d32">None</span>'):'<span class="s">Couldn\'t load</span>'}<span class="s"><a href="https://weather.gc.ca/en/location/index.html?coords=51.046,-114.057" target="_blank" rel="noopener">Forecast ↗</a></span></div>`);
  $('wx').innerHTML=tiles.join('');
  const fb=j?.fireban;const fbOn=fb&&!/^no\b|lifted|not in effect|^DEBUG/i.test(fb);
  $('fireban').innerHTML=fb?`<span style="color:${fbOn?'#c62828':'#2e7d32'}">${esc(fb.charAt(0).toUpperCase()+fb.slice(1))}</span>`:'<span class="s">See the City fire ban page</span>';
  const ban=[];for(const w of warns)ban.push(`<div class="a"><b>⚠ ${esc(w.title)}</b><span>${esc(w.summary.slice(0,160))}</span>${w.link?`<a href="${esc(w.link)}" target="_blank" rel="noopener">Details ↗</a>`:''}</div>`);
  if(fbOn)ban.push(`<div class="a"><b>🔥 ${esc(fb)}</b><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener">Details ↗</a></div>`);
- if(A&&A.aqhi>=7)ban.push(`<div class="a"><b>Air quality: ${esc(AQ(A.aqhi)[0])} (AQHI ${esc(Math.round(A.aqhi))})</b><span>Consider reducing strenuous activity outdoors.</span></div>`);
+ if(A&&Math.round(A.aqhi)>=7)ban.push(`<div class="a"><b>Air quality: ${esc(AQ(Math.round(A.aqhi))[0])} (AQHI ${esc(Math.round(A.aqhi))})</b><span>Consider reducing strenuous activity outdoors.</span></div>`);
  $('alertBanner').innerHTML=ban.join('');$('alertBanner').hidden=!ban.length}
 async function nearSafety(la,lo){const el=$('nearSafety');
  const [fs,pd]=await Promise.all([
