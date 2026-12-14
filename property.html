@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calgary property tax lookup</title>
+<meta name="description" content="Look up a Calgary property's City assessment, its assessment history, an estimated property tax bill and how it compares with nearby properties.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
+--line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--sea);padding:12px 24px 16px}
+.wrap{max-width:2200px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+#addr{width:100%}
+.grow{flex:1 1 320px}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:16px 24px 40px}
+@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
+.leaflet-container{font:inherit;background:var(--sea)}
+@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+.status{font-size:14px;color:var(--mute);margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0 0 10px}
+.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.fig .l{font-size:13px;color:var(--mute);display:block}
+.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig .d{display:block;font-size:14px;font-weight:700}
+.up{color:#c0392b}.down{color:#1b7f5a}
+.fig.tax .v{color:var(--accent)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.bar .t{height:18px;background:var(--bar);border-radius:4px}
+.bar.cur .t{background:var(--accent)}
+.bar .n{text-align:right}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
+.split i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.legend b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.comp .row:last-child{border:0}
+.comp .row b{font-variant-numeric:tabular-nums}
+.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
+.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
+.links{display:grid;gap:8px}
+.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
+.links a b{display:block;font-size:15px}
+.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
+.pick{display:grid;gap:6px;margin-top:8px}
+.pick button{text-align:left;min-height:40px;font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <nav class="tabs"><a href="./">Nearby alerts</a><a href="property.html" aria-current="page">Property tax</a></nav>
+ <h1>Property assessment and tax</h1>
+ <p class="lede">Look up any Calgary property's City assessment, its value history, an estimate of this year's property tax, and how it compares with similar properties nearby.</p>
+ <form id="f">
+  <label class="f grow">Address in Calgary<input id="addr" placeholder="e.g. 15 Deermeade Place SE" required></label>
+  <button class="go">Look up</button>
+ </form>
+</div></header>
+<main class="wrap">
+ <div><div id="map" role="region" aria-label="Map of the property and nearby parcels"></div></div>
+ <div id="colA"><p class="status" id="status">Enter an address, or click a property on the map.</p><div id="main"></div></div>
+ <div id="colB"></div>
+</main>
+<footer class="wrap">Assessments: City of Calgary Open Data (current year and historical property assessments). Tax rates: City of Calgary 2026 and 2025 published rates. Tax figures are estimates only; your tax notice and myTax are the official amounts. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const SODA='https://data.calgary.ca/resource/';
+const CUR='4bsw-nn7w',HIST='4ur7-wsgc';
+// City of Calgary published tax rates (City + Province), from calgary.ca historical tax rates page.
+const RATES={2026:{res:[0.0038906,0.0027593],non:[0.0179986,0.0041502]},2025:{res:[0.0038706,0.0023097]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+const $$=v=>'$'+Math.round(v).toLocaleString();
+const $k=v=>v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?1:2)+'M':'$'+Math.round(v/1e3)+'K';
+const tc=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
+const pct=(a,b)=>b?((a-b)/b*100):0;
+const q=async(id,p)=>{const r=await fetch(SODA+id+'.json?'+new URLSearchParams(p));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const SUFFIX={STREET:'ST',AVENUE:'AV',AVE:'AV',DRIVE:'DR',ROAD:'RD',BOULEVARD:'BV',BLVD:'BV',CRESCENT:'CR',CRES:'CR',CLOSE:'CL',PLACE:'PL',COURT:'CO',CT:'CO',WAY:'WY',BAY:'BA',TRAIL:'TR',GATE:'GA',GREEN:'GR',HEIGHTS:'HT',HILL:'HL',LANE:'LN',LINK:'LI',MEWS:'ME',PARK:'PA',PARKWAY:'PY',POINT:'PT',RISE:'RI',ROW:'RO',SQUARE:'SQ',TERRACE:'TC',VIEW:'VW',VILLAS:'VI',WALK:'WK',CIRCLE:'CI',COMMON:'CM',COVE:'CV',GARDENS:'GD',GROVE:'GV',LANDING:'LD',MANOR:'MR',MOUNT:'MT',PLAZA:'PZ',ESTATES:'ES',CENTRE:'CE'};
+function normAddr(s){return s.toUpperCase().replace(/,.*$/,'').replace(/[.#]/g,'').replace(/\b(NORTH\s?WEST|NORTH\s?EAST|SOUTH\s?WEST|SOUTH\s?EAST)\b/g,m=>m.replace(/\s/g,'').replace('NORTH','N').replace('SOUTH','S').replace('WEST','W').replace('EAST','E')).split(/\s+/).map(w=>SUFFIX[w]||w.replace(/^(\d+)(ST|ND|RD|TH)$/,'$1')).join(' ').trim()}
+
+const map=L.map('map').setView([51.045,-114.065],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+const nearLayer=L.layerGroup().addTo(map);let parcelLayer;
+map.on('click',e=>byPoint(e.latlng.lat,e.latlng.lng));
+
+$('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();if(!a)return;
+ try{localStorage.setItem('yycTaxAddr',a)}catch(x){}
+ $('status').textContent='Looking up '+a+'…';$('main').innerHTML='';$('colB').innerHTML='';
+ try{
+  const n=normAddr(a);
+  let rows=n?await q(CUR,{$where:`address = '${n.replace(/'/g,"''")}'`,$limit:5}):[];
+  if(!rows.length&&n){const parts=n.split(' ');if(/^\d/.test(parts[0])&&parts.length>2)rows=await q(CUR,{$where:`starts_with(address, '${(parts[0]+' '+parts[1]).replace(/'/g,"''")}')`,$limit:50});
+   rows=rows.filter(r=>n.split(' ').filter(w=>w.length>1).every(w=>r.address.split(' ').includes(w)))}
+  if(rows.length===1)return show(rows[0]);
+  if(rows.length>1)return choose(rows);
+  const g=await geocode(a);if(!g){$('status').textContent='Could not find that address. Try the format “15 Deermeade Place SE”, or click the property on the map.';return}
+  byPoint(g[0],g[1]);
+ }catch(x){$('status').textContent='The City data service did not respond ('+x.message+'). Try again in a moment.'}});
+
+async function geocode(a){const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:/calgary/i.test(a)?a:a+', Calgary, Alberta',format:'jsonv2',limit:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
+ const r=await (await fetch(u)).json();return r.length?[+r[0].lat,+r[0].lon]:null}
+async function byPoint(la,lo){$('status').textContent='Finding the property at that spot…';
+ try{const rows=await q(CUR,{$where:`intersects(multipolygon, 'POINT (${lo} ${la})')`,$limit:20});
+  if(!rows.length){$('status').textContent='No assessed property at that spot. Click directly on a lot, or zoom in further.';map.setView([la,lo],Math.max(map.getZoom(),17));return}
+  rows.length===1?show(rows[0]):choose(rows)}catch(x){$('status').textContent='The City data service did not respond.'}}
+function choose(rows){$('status').textContent='Several properties match. Pick one:';
+ $('main').innerHTML='<div class="pick">'+rows.slice(0,20).map((r,i)=>`<button data-i="${i}">${esc(tc(r.address))} · ${esc(r.assessment_class_description||'')} · ${$$(num(r.assessed_value))}</button>`).join('')+'</div>';
+ for(const b of $('main').querySelectorAll('button'))b.onclick=()=>show(rows[+b.dataset.i])}
+
+async function show(r){
+ const val=num(r.assessed_value),res=num(r.re_assessed_value),non=num(r.nr_assessed_value)+num(r.fl_assessed_value);
+ const year=+r.roll_year||2026,rate=RATES[year]||RATES[2026];
+ const resBase=res||(!non?val:0);const cityT=resBase*rate.res[0]+non*(rate.non?.[0]||0),provT=resBase*rate.res[1]+non*(rate.non?.[1]||0),tax=cityT+provT;
+ $('status').textContent='';$('addr').value=tc(r.address);
+ // map
+ if(parcelLayer)parcelLayer.remove();
+ if(r.multipolygon){parcelLayer=L.geoJSON(r.multipolygon,{style:{color:'#d6127e',weight:3,fillOpacity:.25}}).addTo(map);map.fitBounds(parcelLayer.getBounds(),{maxZoom:18,padding:[80,80]})}
+ $('main').innerHTML=`<div class="card"><p class="addr">${esc(tc(r.address))}</p><p class="sub">${esc(tc(r.comm_name))} · ${esc(r.assessment_class_description||'')} · Roll ${esc(r.roll_number)}</p>
+  <div class="figs"><div class="fig"><span class="l">${year} assessed value</span><span class="v">${$$(val)}</span><span class="d" id="chg"></span></div>
+  <div class="fig tax"><span class="l">Estimated ${year} property tax</span><span class="v">${$$(tax)}</span><span class="d" style="color:var(--mute)">about ${$$(tax/12)} a month</span></div></div>
+  <div class="split" aria-hidden="true"><i style="width:${cityT/tax*100||0}%;background:var(--accent)"></i><i style="width:${provT/tax*100||0}%;background:#7aa9b8"></i></div>
+  <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>City share <b>${$$(cityT)}</b></span><span><span class="sw" style="background:#7aa9b8"></span>Provincial education share <b>${$$(provT)}</b></span></div>
+  <p class="note">Estimate = assessed value × ${year} ${non&&!res?'non-residential':'residential'} tax rate (City ${(rate.res[0]*100).toFixed(5)}% + Province ${(rate.res[1]*100).toFixed(5)}%${non&&res?'; non-residential portion at the non-residential rate':''}). It leaves out local improvement levies, BRZ levies, exemptions and phase-ins, so your tax notice is the official figure.</p></div>
+  <div class="card"><h2>Property details</h2><dl>${[['Roll number',r.roll_number],['Assessment class',r.assessment_class_description],['Property use code',r.sub_property_use],['Year built',num(r.year_of_construction)||''],['Lot size',num(r.land_size_sf)?`${Math.round(num(r.land_size_sf)).toLocaleString()} sq ft (${num(r.land_size_sm).toLocaleString()} m²)`:''],['Zoning',r.land_use_designation],['Legal description',r.short_legal],['Community',tc(r.comm_name)],['Residential portion',res&&non?$$(res):''],['Non-residential portion',non?$$(non):'']].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+ $('colB').innerHTML=`<div class="card"><h2>Assessment history</h2><div id="hist" class="bars"><span class="status">Loading…</span></div></div><div class="card comp"><h2>Compared with nearby</h2><div id="comp"><span class="status">Loading nearby properties…</span></div></div>
+  <div class="card"><h2>Official City tools</h2><div class="links">
+   <a href="https://mytax.calgary.ca/" target="_blank" rel="noopener"><b>myTax</b>Your official assessment, tax notice and account (sign in)</a>
+   <a href="https://www.calgary.ca/about-assessment-search" target="_blank" rel="noopener"><b>Assessment Search</b>Look up assessments and comparable properties</a>
+   <a href="https://www.calgary.ca/property-owners/taxes/bill-rate-calculation.html" target="_blank" rel="noopener"><b>How your tax is calculated</b>Current tax rates and the formula</a>
+   <a href="https://www.calgary.ca/property-owners/taxes/payment.html" target="_blank" rel="noopener"><b>Pay property tax</b>Payment options and due dates</a>
+   <a href="https://www.calgary.ca/property-owners/taxes/tipp-instalment-payments.html" target="_blank" rel="noopener"><b>TIPP monthly instalments</b>Spread payments across the year</a>
+   <a href="https://www.calgary.ca/property-owners/taxes/calculator.html" target="_blank" rel="noopener"><b>Where your tax goes</b>City calculator of services funded</a>
+  </div></div>`;
+ history(r,val);nearby(r,val);
+}
+
+async function history(r,val){
+ try{const h=await q(HIST,{$select:'roll_year,assessed_value',$where:`roll_number = '${String(r.roll_number).replace(/'/g,"''")}'`,$order:'roll_year',$limit:100});
+  const byY={};h.forEach(x=>byY[+x.roll_year]=num(x.assessed_value));byY[+r.roll_year]=val;
+  const ys=Object.keys(byY).map(Number).sort((a,b)=>b-a).slice(0,15),max=Math.max(...ys.map(y=>byY[y]));
+  const prev=byY[+r.roll_year-1];
+  if(prev){const p=pct(val,prev);$('chg').innerHTML=`<span class="${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(1)}%</span> <span style="color:var(--mute);font-weight:400">vs ${+r.roll_year-1} (${$$(prev)})</span>`}
+  $('hist').innerHTML=ys.map(y=>`<div class="bar${y===+r.roll_year?' cur':''}"><span>${y}</span><span class="t" style="width:${byY[y]/max*100}%"></span><span class="n">${$k(byY[y])}</span></div>`).join('')+
+   (prev&&RATES[+r.roll_year-1]&&!num(r.nr_assessed_value)?`<p class="note">Estimated tax ${+r.roll_year-1}: ${$$(prev*(RATES[+r.roll_year-1].res[0]+RATES[+r.roll_year-1].res[1]))} → ${r.roll_year}: ${$$(val*(RATES[+r.roll_year]||RATES[2026]).res.reduce((a,b)=>a+b))}</p>`:'')+
+   (h.length?'':'<p class="note">No earlier years on record for this roll number (it may be a new or re-numbered property).</p>');
+ }catch(x){$('hist').innerHTML='<span class="status">History is unavailable right now.</span>'}}
+
+async function nearby(r,val){
+ try{const c=parcelLayer?parcelLayer.getBounds().getCenter():null;if(!c){$('comp').textContent='No location for this property.';return}
+  const d=.0025,box=`POLYGON ((${c.lng-d*1.6} ${c.lat-d}, ${c.lng+d*1.6} ${c.lat-d}, ${c.lng+d*1.6} ${c.lat+d}, ${c.lng-d*1.6} ${c.lat+d}, ${c.lng-d*1.6} ${c.lat-d}))`;
+  const rows=await q(CUR,{$select:'address,assessed_value,assessment_class,property_type,sub_property_use,year_of_construction,multipolygon,roll_number',$where:`intersects(multipolygon, '${box}')`,$limit:600});
+  const same=rows.filter(x=>x.roll_number!==r.roll_number&&x.assessment_class===r.assessment_class&&x.sub_property_use===r.sub_property_use&&num(x.assessed_value)>0);
+  nearLayer.clearLayers();
+  const vals=same.map(x=>num(x.assessed_value)).sort((a,b)=>a-b);
+  if(vals.length<3){$('comp').innerHTML='<p class="note">Too few similar properties nearby to compare.</p>';return}
+  const med=vals[Math.floor(vals.length/2)],lo=vals[0],hi=vals[vals.length-1],below=vals.filter(v=>v<val).length,pos=below/vals.length*100;
+  const col=v=>{const t=Math.min(1,Math.max(0,(v-lo)/((hi-lo)||1)));return `hsl(${140-140*t} 60% 45%)`};
+  same.forEach(x=>{if(x.multipolygon)L.geoJSON(x.multipolygon,{style:{color:col(num(x.assessed_value)),weight:1,fillOpacity:.35}}).bindTooltip(`${esc(tc(x.address))}<br>${$$(num(x.assessed_value))}`).on('click',()=>show2(x.roll_number)).addTo(nearLayer)});
+  parcelLayer&&parcelLayer.bringToFront();
+  $('comp').innerHTML=`<p class="sub" style="margin-bottom:6px">${vals.length} similar properties (same class and use) within about 250 m</p>
+   <div class="row"><span>This property</span><b>${$$(val)}</b></div>
+   <div class="row"><span>Nearby median</span><b>${$$(med)}</b></div>
+   <div class="row"><span>Difference from median</span><b class="${val>=med?'up':'down'}">${val>=med?'+':''}${pct(val,med).toFixed(1)}%</b></div>
+   <div class="row"><span>Nearby range</span><b>${$k(lo)} to ${$k(hi)}</b></div>
+   <div class="rank" title="Where this property sits among nearby similar properties"><i style="left:calc(${pos}% - 2px)"></i></div>
+   <p class="note">Higher than ${Math.round(pos)}% of similar nearby properties. Nearby lots are shaded on the map from green (lower) to red (higher); click one to look it up.</p>`;
+ }catch(x){$('comp').innerHTML='<span class="status">Nearby comparison is unavailable right now.</span>'}}
+async function show2(roll){try{const r=await q(CUR,{$where:`roll_number = '${roll}'`,$limit:1});if(r[0])show(r[0])}catch(x){}}
+
+let saved='';try{saved=localStorage.getItem('yycTaxAddr')||''}catch(x){}
+if(saved){$('addr').value=saved;$('f').requestSubmit()}
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>

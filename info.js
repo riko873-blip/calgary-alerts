@@ -1,0 +1,53 @@
+// Floating "i" button (bottom right) that opens a panel explaining each notice type and data source.
+(function(){
+const TYPES=[
+ ['#e0362c','Traffic incidents','Collisions, stalls and other incidents reported by the City’s traffic operations centre.','City of Calgary Open Data, updated every few minutes.','Links to the City traffic report and Google Maps.'],
+ ['#f08a00','Construction detours','Lane and road closures for construction that are still in effect today.','City of Calgary Open Data; the City updates this list every few weeks.','Shows the closure dates. Links to the City traffic report.'],
+ ['#a8551b','Road projects','Major City road and transportation projects, such as interchanges, bridges and corridor upgrades.','City of Calgary Open Data. Projects have no dates, so they show regardless of the time window.','Links to the project’s page on calgary.ca with schedules and updates.'],
+ ['#d6127e','Proposed developments','Development permits currently on public notice (being advertised). This is when neighbours can comment.','City of Calgary Open Data, updated daily.','Links to DMap, where you can read the plans and leave a comment.'],
+ ['#7b2cbf','Development permits','All development permit applications, from new homes and garages to commercial buildings, with their status and decision.','City of Calgary Open Data, updated daily.','Details shows status, dates, decision, use, applicant and any appeal. DMap is linked only while the application is still in progress, because DMap drops finished ones.'],
+ ['#1b7f5a','Land use / rezoning','Applications to change a site’s zoning (land use redesignation), for example from R-C1 to R-CG.','City of Calgary Open Data, updated daily.','Details shows the current and proposed zoning, status and applicant. DMap is linked while the application is active.'],
+ ['#3a6ea5','Building permits','Building permits for construction and renovation, including estimated project cost and contractor. Hidden by default because there are many.','City of Calgary Open Data, updated daily.','Details shows status, applied, issued and completed dates, work type, cost, housing units, applicant and contractor. The City has no public page per building permit.'],
+ ['#0a84c6','Water main breaks','Recorded breaks in City water mains. Always shows the past year, whatever time window you pick.','City of Calgary Open Data, updated weekly but often months behind. Live outages are on the City’s water outages map.','Details shows the break date, the type of break and whether the pipe is still in service. Links to the current water outages map.'],
+ ['#6b7b83','311 requests','Service requests residents have made to 311, such as potholes, graffiti and snow. Hidden by default because there are many.','City of Calgary Open Data, updated daily. Many requests are placed at the community’s centre point, not the exact spot.','Details shows the request number, status, dates and department. There is no public page per request, but you can look up a number on 311 Online.'],
+ ['#93a7b0','City news','The latest City of Calgary newsroom releases. Releases that mention your neighbourhood or street are listed first.','City newsroom feed. News isn’t tied to a location, so it isn’t filtered by distance.','Links to the full news release.'],
+];
+const PROP=[
+ ['Assessed value','The City’s assessed market value for the property in the current assessment year, with the change from last year.'],
+ ['Estimated property tax','Assessed value × the City and provincial tax rates for that year. It doesn’t include local improvement or BRZ levies, exemptions or phase-ins, so your tax notice and myTax are the official amounts.'],
+ ['Assessment history','Past assessed values for the same roll number, from the City’s historical assessments data.'],
+ ['Compared with nearby','Other properties within about 250 m with the same assessment class and use code. It shows the median, the range, and where this property ranks. On the map, green lots are lower and red lots are higher.'],
+];
+const css=`.ib{position:fixed;right:20px;bottom:20px;z-index:2000;width:52px;height:52px;border-radius:50%;border:0;background:#13242e;color:#fff;font:800 24px/1 Georgia,serif;cursor:pointer;box-shadow:0 4px 14px #0005}
+.ib:focus-visible{outline:3px solid #d6127e;outline-offset:3px}
+dialog.ip{border:0;border-radius:16px;padding:0;width:min(720px,calc(100vw - 24px));max-height:min(86vh,900px);background:var(--panel,#fff);color:var(--ink,#13242e);box-shadow:0 20px 60px #0006}
+dialog.ip::backdrop{background:#0008}
+.ip .hd{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line,#ddd)}
+.ip h2{margin:0;font-size:22px}
+.ip .x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font-size:20px;cursor:pointer}
+.ip .bd{padding:6px 20px 20px;overflow:auto}
+.ip h3{font-size:16px;margin:18px 0 6px}
+.ip .t{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#ddd)}
+.ip .t:last-child{border:0}
+.ip .t i{width:12px;height:12px;border-radius:50%;margin-top:6px}
+.ip .t b{display:block}
+.ip .t p{margin:2px 0;font-size:14px}
+.ip .t .m{color:var(--mute,#5a6b73)}
+.ip .lead{font-size:14px;color:var(--mute,#5a6b73);margin:10px 0 0}`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d=document.createElement('dialog');d.className='ip';d.setAttribute('aria-labelledby','ipT');
+d.innerHTML=`<div class="hd"><h2 id="ipT">About this information</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">
+<p class="lead">Everything here comes live from public City of Calgary sources when you search. Distances are measured from your address, and each notice links to the most specific official page available.</p>
+<h3>Nearby alerts: notice types</h3>
+${TYPES.map(([c,n,w,s,l])=>`<div class="t"><i style="background:${c}"></i><div><b>${e(n)}</b><p>${e(w)}</p><p class="m"><strong>Source:</strong> ${e(s)}</p><p class="m"><strong>Links and Details:</strong> ${e(l)}</p></div></div>`).join('')}
+<h3>Outages and service changes</h3><p style="font-size:14px;margin:0">ENMAX power outages, Calgary Transit service changes and gas outages don’t publish location data this site can read, so they’re offered as quick links to the official pages.</p>
+<h3>Property tax page</h3>
+${PROP.map(([n,w])=>`<div class="t"><i style="background:#13242e"></i><div><b>${e(n)}</b><p>${e(w)}</p></div></div>`).join('')}
+<p class="lead">Not an official City of Calgary product. Address lookup uses OpenStreetMap (Nominatim).</p></div>`;
+const b=document.createElement('button');b.className='ib';b.type='button';b.textContent='i';b.setAttribute('aria-label','About the notice types and data');b.title='About the notice types and data';
+document.body.append(b,d);
+b.onclick=()=>{try{d.showModal()}catch(x){d.setAttribute('open','')}};
+d.querySelector('.x').onclick=()=>d.close();
+d.addEventListener('click',ev=>{if(ev.target===d)d.close()});
+})();

@@ -16,7 +16,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
-header{background:var(--sea);padding:18px 20px 16px}
+header{background:var(--sea);padding:12px 20px 16px}
+nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .wrap{max-width:2200px;margin:0 auto}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
 .lede{margin:0 0 14px;color:var(--mute);max-width:70ch}
@@ -77,6 +81,7 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 </head>
 <body>
 <header><div class="wrap">
+  <nav class="tabs"><a href="./" aria-current="page">Nearby alerts</a><a href="property.html">Property tax</a></nav>
   <h1>What's happening near you in Calgary</h1>
   <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, 311 requests and City news. Every item links to its source.</p>
   <form id="f">
@@ -295,5 +300,6 @@ renderCats();renderNews();
 if($('addr').value)geocode($('addr').value).then(ok=>ok&&run());
 }
 </script>
+<script src="info.js"></script>
 </body>
 </html>
