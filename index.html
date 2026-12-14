@@ -25,7 +25,7 @@ nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%
 h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
 .lede{margin:0 0 14px;color:var(--mute);max-width:70ch}
 form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+.f{display:grid;gap:4px;font-size:13px;font-weight:600}
 input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
 #addr{width:100%}
 .grow{flex:1 1 300px}
@@ -77,6 +77,10 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 .night{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .home{width:22px;height:22px;border-radius:50%;background:#13242e;border:4px solid #fff;box-shadow:0 0 0 2px #d6127e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
+.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
+.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
+.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
 </style>
 </head>
 <body>
@@ -85,10 +89,9 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
   <h1>What's happening near you in Calgary</h1>
   <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, 311 requests and City news. Every item links to its source.</p>
   <form id="f">
-    <label class="f grow">Address or place in Calgary<input id="addr" autocomplete="street-address" placeholder="e.g. 800 Macleod Trail SE" required></label>
+    <div class="f grow"><label for="addr">Address or place in Calgary</label><div class="sbox"><input id="addr" autocomplete="street-address" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
     <label class="f">Radius<span class="rad"><input id="radius" type="range" min="250" max="5000" step="250" value="1000"><span id="radv">1 km</span></span></label>
     <label class="f">Time window<select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
-    <button class="go" type="submit">Show alerts</button>
     <button type="button" id="me" title="Use my current location">Use my location</button>
   </form>
 </div></header>
