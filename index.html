@@ -321,21 +321,22 @@ function render(){
  for(const t of $('list').querySelectorAll('.t'))t.onclick=()=>{const m=markers[t.dataset.u];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup()}};
 }
 
-// City newsroom RSS. The newsroom may not allow cross-site reads; then we show a link instead.
-const FEEDS=['https://newsroom.calgary.ca/tagfeed/en/tags/city__news','https://newsroom.calgary.ca/tagfeed/en/tags/transportation,city__news'];
+// City news: our /api/news function reads the newsroom RSS (the newsroom blocks cross-site reads);
+// if that's unavailable, fall back to the City's newsroom open dataset (headlines only).
 let news=null;
 async function loadNews(){
- for(const u of FEEDS){try{const t=await (await fetch(u)).text();const x=new DOMParser().parseFromString(t,'text/xml');
-  const items=[...x.querySelectorAll('item')].map(n=>({title:n.querySelector('title')?.textContent||'',link:n.querySelector('link')?.textContent||'',date:new Date(n.querySelector('pubDate')?.textContent||''),desc:(n.querySelector('description')?.textContent||'').replace(/<[^>]+>/g,' ')}));
-  if(items.length)return items}catch(e){}}
+ try{const j=await (await fetch('api/news')).json();if(j.items?.length)return j.items.map(n=>({...n,date:new Date(n.date)}))}catch(e){}
+ try{const rows=await (await fetch(SODA+'3x6m-4vs7.json?'+new URLSearchParams({$order:'pubdate DESC',$limit:40}))).json();
+  const items=rows.filter(r=>r.link&&!/newsroom\.calgary\.ca\/?$/.test(r.link)).map(r=>({title:r.title||'',link:r.link,date:new Date(r.pubdate),desc:'',cats:[],img:''}));
+  if(items.length)return items}catch(e){}
  return[]}
 async function renderNews(){
  if(!news){$('newsStatus').textContent='Loading City news…';news=await loadNews()}
- if(!news.length){$('newsStatus').innerHTML='The City newsroom feed could not be read from this page (the site blocks cross-site reads). <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the newsroom</a>.';$('news').innerHTML='';return}
+ if(!news.length){$('newsStatus').innerHTML='City news could not be loaded right now. <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the newsroom</a>.';$('news').innerHTML='';return}
  const keys=[state.community,...state.streets].filter(k=>k&&k.length>3);
  const scored=news.map(n=>({...n,hit:keys.some(k=>(n.title+' '+n.desc).toLowerCase().includes(k))})).sort((a,b)=>b.hit-a.hit||b.date-a.date).slice(0,12);
  $('newsStatus').textContent=keys.length?`Latest City news. Items that mention ${keys.map(titleCase).join(' or ')} are listed first.`:'Latest City news.';
- $('news').innerHTML=scored.map(n=>`<li class="item" style="--c:${n.hit?'#d6127e':'#93a7b0'}"><div class="meta"><span class="k">${n.hit?'Mentions your area':'City news'}</span><span>${esc(fmt(n.date))}</span></div><div class="t">${esc(n.title)}</div><div class="s">${esc(n.desc.trim().slice(0,200))}${n.desc.length>200?'…':''}</div><div class="links"><a href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join('');
+ $('news').innerHTML=scored.map(n=>`<li class="item" style="--c:${n.hit?'#d6127e':'#93a7b0'}"><div class="meta"><span class="k">${n.hit?'Mentions your area':'City news'}</span><span>${esc(fmt(n.date))}</span></div><div class="t">${esc(n.title)}</div>${n.desc?`<div class="s">${esc(n.desc.trim().slice(0,200))}${n.desc.length>200?'…':''}</div>`:''}<div class="links"><a href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join('');
 }
 
 renderCats();renderNews();
