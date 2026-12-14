@@ -239,7 +239,8 @@ async function otherEvents(days){
  if(!otherCache[days])otherCache[days]=fetch('api/events?days='+Math.min(days,90)).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete otherCache[days];return {events:[],failed:true}});
  return otherCache[days]}
 function otherItems(data,end,now){const out=[];
- for(const e of data.events||[]){const d=new Date(String(e.start).replace(' ','T'));if(isNaN(d)||d>end)continue;const fin=e.end?new Date(String(e.end).replace(' ','T')):d;if(fin<now)continue;
+ for(const e of data.events||[]){if(/industry|business|conference|networking|professional/i.test((e.cats||[]).join(' '))||/\b(conference|summit|networking|webinar|trade show|AGM|annual general meeting|business)\b/i.test(e.title))continue; // leisure events only
+  const d=new Date(String(e.start).replace(' ','T'));if(isNaN(d)||d>end)continue;const fin=e.end?new Date(String(e.end).replace(' ','T')):d;if(fin<now)continue;
   const k=venueKey(e.addr);const g=e.lat&&e.lon?[e.lat,e.lon]:VG[k];if(!g)continue;
   out.push({title:e.title,date:d,when:fmtD(d<now?now:d)+(e.allDay||d<now?'':' · '+fmtT(d))+(e.end&&fin-d>864e5?' – '+fmtD(fin):''),where:e.venue||e.addr,org:'Listed on '+e.src,type:e.cost?e.cost:'',url:e.url,pt:g,cat:otherCat(e)})}
  return out}
