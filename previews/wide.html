@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calgary nearby alerts · Wide layout preview</title>
+<meta name="description" content="Enter a Calgary address and a radius to see City of Calgary traffic incidents, construction, detours, development applications, water main breaks, 311 requests and City news near it, each linked to its source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
+--line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--brown:#a8551b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--sea);padding:18px 20px 16px}
+.wrap{max-width:2200px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.lede{margin:0 0 14px;color:var(--mute);max-width:70ch}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+#addr{width:100%}
+.grow{flex:1 1 300px}
+button{cursor:pointer;font-weight:600}
+button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rad{display:flex;align-items:center;gap:8px}
+#radius{padding:0;width:160px;accent-color:var(--accent);border:0;background:none}
+#radv{font-weight:800;min-width:4.5em}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 20px;padding:16px 24px 40px}
+.side{grid-column:1/-1}
+@media(min-width:1400px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(300px,.55fr)}.side{grid-column:auto}.side section.news{margin-top:0}.side .quick{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1700px){#list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+header{padding-inline:24px}
+.preview{background:#13242e;color:#fff;font-size:13px;text-align:center;padding:6px}.preview a{color:#fff}
+#map{height:calc(100vh - 40px);max-height:900px;min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+@media(max-width:900px){#map{position:relative;top:0;height:48vh}}
+.status{font-size:14px;color:var(--mute);margin:0 0 10px;min-height:1.5em}
+.status b{color:var(--ink)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cat{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;min-height:40px}
+.cat[aria-pressed=false]{opacity:.45}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.cat .n{font-weight:800}
+.cat.err .n{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+.bar select{min-height:38px;font-size:14px}
+#q{flex:1 1 160px;min-height:38px;font-size:15px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px;border-left:5px solid var(--c)}
+li.item.hl{outline:2px solid var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.meta .k{color:var(--c);font-weight:700;filter:brightness(.85)}
+.t{font-weight:700;line-height:1.3;cursor:pointer}
+.s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}
+.links a{color:var(--accent)}
+.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+section.news{margin-top:22px}
+h2{font-size:22px;margin:0 0 8px}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.quick a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
+.quick a b{display:block;font-size:15px}
+footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
+.leaflet-container{font:inherit;background:var(--sea)}
+.night{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+.home{width:22px;height:22px;border-radius:50%;background:#13242e;border:4px solid #fff;box-shadow:0 0 0 2px #d6127e}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="preview">Layout preview: wide desktop. <a href="../">Back to the live dashboard</a></div>
+<header><div class="wrap">
+  <h1>What's happening near you in Calgary</h1>
+  <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, 311 requests and City news. Every item links to its source.</p>
+  <form id="f">
+    <label class="f grow">Address or place in Calgary<input id="addr" autocomplete="street-address" placeholder="e.g. 800 Macleod Trail SE" required></label>
+    <label class="f">Radius<span class="rad"><input id="radius" type="range" min="250" max="5000" step="250" value="1000"><span id="radv">1 km</span></span></label>
+    <label class="f">Time window<select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
+    <button class="go" type="submit">Show alerts</button>
+    <button type="button" id="me" title="Use my current location">Use my location</button>
+  </form>
+</div></header>
+
+<main class="wrap">
+  <div><div id="map" role="region" aria-label="Map of nearby alerts"></div></div>
+  <div>
+    <p class="status" id="status">Enter an address to begin. You can also click anywhere on the map.</p>
+    <div class="cats" id="cats"></div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Filter these results">
+      <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="dist">Closest first</option></select>
+    </div>
+    <ol id="list"></ol>
+  </div>
+  <aside class="side">
+  <section class="news">
+    <h2>City news</h2>
+    <p class="status" id="newsStatus">Latest releases from the City of Calgary newsroom. Items mentioning your community or nearby streets are flagged.</p>
+    <ol id="news"></ol>
+    <h2 style="margin-top:22px">Outages and service changes</h2>
+    <p class="status">These services publish no location data the page can query, so open them directly.</p>
+    <div class="quick">
+      <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
+      <a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit</b>Service updates and detours</a>
+      <a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b>Road closures and conditions</a>
+      <a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b>Traffic cameras and travel tools</a>
+      <a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b>What to do, who to call</a>
+      <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener"><b>City newsroom</b>All news releases</a>
+    </div>
+  </section>
+  </aside>
+</main>
+<footer class="wrap" style="padding-inline:24px">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const SODA='https://data.calgary.ca/resource/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titleCase=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
+const dmap=n=>'https://dmap.calgary.ca/?p='+encodeURIComponent(n);
+const gmaps=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
+const ptOf=r=>{const c=r.point?.coordinates||r.multipoint?.coordinates?.[0];if(c)return[+c[1],+c[0]];const la=parseFloat(r.latitude),lo=parseFloat(r.longitude);return isFinite(la)&&isFinite(lo)?[la,lo]:null};
+const money=v=>v&&+v?'$'+Math.round(+v).toLocaleString():'';
+const parseDate=(s,utc)=>s?new Date(utc&&!/Z$/.test(s)?s+'Z':s):null;
+
+// Each source: Socrata dataset id, how to filter it, and how to turn a row into a card.
+const SOURCES=[
+ {key:'traffic',label:'Traffic incidents',color:'#e0362c',id:'35ra-9556',date:'start_dt_utc',utc:true,
+  row:r=>({title:r.incident_info,sub:r.description,links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
+ {key:'detour',label:'Construction detours',color:'#f08a00',id:'w8zq-79bq',date:'start_dt',active:'end_dt',
+  row:r=>({title:r.construction_info||'Construction detour',sub:[r.description,r.end_dt&&'Until '+fmt(parseDate(r.end_dt))].filter(Boolean).join(' · '),links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
+ {key:'roadproj',label:'Road projects',color:'#a8551b',id:'sizs-hgef',
+  row:r=>({title:r.title,sub:[r.projecttype,r.completion&&'Completion: '+r.completion,r.budget&&'Budget: '+r.budget].filter(Boolean).join(' · '),body:r.description,links:r.url?[['Project page',r.url]]:[]})},
+ {key:'notice',label:'Proposed developments',color:'#d6127e',id:'8rd9-gix2',date:'dp_ad_dt',
+  row:r=>({title:`${r.xtrnl_file_no}: ${r.job_dscrn||'Development permit'}`,sub:[titleCase(r.posse_addr),r.job_sta_lng_dscrn,r.lud_cd&&'Zoning '+r.lud_cd,r.dp_ad_end_dt&&'Comments until '+fmt(parseDate(r.dp_ad_end_dt))].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.xtrnl_file_no)]]})},
+ {key:'dp',label:'Development permits',color:'#7b2cbf',id:'6933-unw5',date:'applieddate',
+  row:r=>({title:`${r.permitnum}: ${r.description||r.proposedusedescription||'Development permit'}`,sub:[titleCase(r.address),r.statuscurrent,r.decision&&'Decision: '+r.decision,r.permitteddiscretionary].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+ {key:'landuse',label:'Land use / rezoning',color:'#1b7f5a',id:'33vi-ew4s',date:'applieddate',clientGeo:true,
+  row:r=>({title:`${r.permitnum}: ${r.description||'Land use redesignation'}`,sub:[titleCase(r.address),r.statuscurrent,r.fromlud&&`${r.fromlud} → ${r.proposedlud||'?'}`].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+ {key:'bp',label:'Building permits',color:'#3a6ea5',id:'c2es-76ed',date:'applieddate',off:true,
+  row:r=>({title:`${r.permitnum}: ${r.description||r.workclass||'Building permit'}`,sub:[titleCase(r.originaladdress),r.permittype,r.statuscurrent,money(r.estprojectcost)&&'Est. '+money(r.estprojectcost)].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+ {key:'water',label:'Water main breaks',color:'#0a84c6',id:'dpcu-jr23',date:'break_date',minDays:365,
+  row:r=>({title:'Water main break',sub:[r.status&&titleCase(r.status),'Shown for the past year: this dataset updates slowly'].filter(Boolean).join(' · '),links:[['Water service info','https://www.calgary.ca/water.html']]})},
+ {key:'311',label:'311 requests',color:'#6b7b83',id:'iahh-g8bj',date:'requested_date',off:true,limit:400,
+  row:r=>({title:r.service_name,sub:[titleCase(r.address),r.status_description,r.agency_responsible].filter(Boolean).join(' · '),links:[['311 online','https://www.calgary.ca/311.html']]})},
+];
+
+const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
+try{const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');Object.assign(state.enabled,s.enabled||{});if(s.addr)$('addr').value=s.addr;if(s.radius)$('radius').value=s.radius;if(s.days)$('days').value=s.days}catch(e){}
+SOURCES.forEach(s=>{if(!(s.key in state.enabled))state.enabled[s.key]=!s.off});
+const save=()=>{try{localStorage.setItem('yycAlerts',JSON.stringify({enabled:state.enabled,addr:$('addr').value,radius:$('radius').value,days:$('days').value}))}catch(e){}};
+
+const fmt=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
+const ago=d=>{if(!d||isNaN(d))return'';const m=(Date.now()-d)/6e4;if(m<0)return fmt(d);if(m<60)return Math.round(m)+' min ago';if(m<1440)return Math.round(m/60)+' h ago';if(m<10080)return Math.round(m/1440)+' days ago';return fmt(d)};
+const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0)+' km';
+function dist(a,b){const R=6371e3,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const floatTs=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,19);
+
+// Map
+const map=L.map('map',{zoomControl:true}).setView([51.045,-114.065],11);
+const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light';
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'night':'',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+const layer=L.layerGroup().addTo(map);let ring,home;const markers={};
+map.on('click',e=>{setCenter([e.latlng.lat,e.latlng.lng],'Map point '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4));reverse(e.latlng.lat,e.latlng.lng);run()});
+
+$('radius').oninput=()=>{$('radv').textContent=km(+$('radius').value);if(ring)ring.setRadius(+$('radius').value)};
+$('radius').onchange=()=>{save();if(state.center)run()};
+$('days').onchange=()=>{save();if(state.center)run()};
+$('radv').textContent=km(+$('radius').value);
+$('q').oninput=render;$('sort').onchange=render;
+
+$('f').addEventListener('submit',async e=>{e.preventDefault();save();await geocode($('addr').value.trim())&&run()});
+$('me').onclick=()=>{if(!navigator.geolocation){status('Location is not available in this browser.');return}
+ status('Finding your location…');navigator.geolocation.getCurrentPosition(p=>{setCenter([p.coords.latitude,p.coords.longitude],'Your location');reverse(p.coords.latitude,p.coords.longitude);run()},()=>status('Could not get your location. Type an address instead.'),{timeout:10000})};
+
+function status(h){$('status').innerHTML=h}
+function setCenter(c,label){state.center=c;state.label=label;
+ if(home)home.remove();if(ring)ring.remove();
+ home=L.marker(c,{title:label,icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
+ ring=L.circle(c,{radius:+$('radius').value,color:'#d6127e',weight:2,fillOpacity:.06}).addTo(map);
+ map.fitBounds(ring.getBounds(),{padding:[20,20]})}
+
+async function geocode(q){
+ if(!q)return false;status('Finding <b>'+esc(q)+'</b>…');
+ const qq=/calgary/i.test(q)?q:q+', Calgary, Alberta';
+ const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:qq,format:'jsonv2',addressdetails:1,limit:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
+ try{const r=await (await fetch(u,{headers:{'Accept-Language':'en'}})).json();
+  if(!r.length){status('Could not find that address in Calgary. Try adding the quadrant, like “NW”, or click the map.');return false}
+  const a=r[0];setCenter([+a.lat,+a.lon],a.display_name);readAddr(a.address);return true}
+ catch(e){status('The address lookup service did not respond. Click the map to choose a spot instead.');return false}}
+async function reverse(la,lo){try{const a=await (await fetch('https://nominatim.openstreetmap.org/reverse?'+new URLSearchParams({lat:la,lon:lo,format:'jsonv2',addressdetails:1,zoom:18}))).json();if(a?.address){state.label=a.display_name;readAddr(a.address);renderNews();render()}}catch(e){}}
+function readAddr(a){state.community=(a?.neighbourhood||a?.suburb||a?.quarter||'').toLowerCase();
+ state.streets=a?.road?[a.road.toLowerCase().replace(/\b(street|avenue|road|drive|trail|boulevard|way|crescent|close|court)\b.*$/,'').trim()]:[]}
+
+let runId=0;
+async function run(){
+ const id=++runId;const [la,lo]=state.center;const r=+$('radius').value;const days=+$('days').value;
+ const since=floatTs(new Date(Date.now()-days*864e5));const now=floatTs(new Date());
+ state.items=[];state.counts={};state.errors={};
+ status(`Loading City data within <b>${km(r)}</b> of <b>${esc(state.label)}</b>…`);renderCats();render();
+ await Promise.all(SOURCES.map(async s=>{
+  const where=[];
+  if(!s.clientGeo)where.push(`within_circle(point, ${la}, ${lo}, ${r})`);
+  if(s.date&&!s.active)where.push(`${s.date} >= '${s.minDays>days?floatTs(new Date(Date.now()-s.minDays*864e5)):since}'`);
+  if(s.active)where.push(`(${s.active} >= '${now}' OR ${s.active} IS NULL)`);
+  const p={$limit:s.limit||(s.clientGeo?3000:500)};if(where.length)p.$where=where.join(' AND ');if(s.date)p.$order=s.date+' DESC';
+  try{
+   const url=SODA+s.id+'.json?'+new URLSearchParams(p);
+   let res;for(let a=0;a<3;a++){try{res=await fetch(url);if(res.ok)break}catch(e){res=null}if(id!==runId)return;await new Promise(z=>setTimeout(z,1200*(a+1)))}
+   if(!res||!res.ok)throw new Error(res?'HTTP '+res.status:'network error');
+   const rows=await res.json();if(id!==runId)return;
+   let n=0;
+   for(const row of rows){const pt=ptOf(row);if(!pt)continue;const d=dist(state.center,pt);if(d>r)continue;
+    const c=s.row(row);n++;
+    state.items.push({...c,src:s,pt,d,date:s.date?parseDate(row[s.date],s.utc):null,uid:s.key+'-'+n});}
+   state.counts[s.key]=n;
+  }catch(e){state.errors[s.key]=e.message||'failed';state.counts[s.key]=0}
+  if(id===runId){renderCats();render()}
+ }));
+ if(id!==runId)return;
+ const total=state.items.filter(i=>state.enabled[i.src.key]).length;
+ const errs=Object.keys(state.errors).length;
+ status(`<b>${total}</b> notices within <b>${km(r)}</b> of <b>${esc(state.label)}</b>, ${$('days').selectedOptions[0].text.toLowerCase()}.${errs?` ${errs} source${errs>1?'s':''} did not respond.`:''}`);
+ renderNews();
+}
+
+function renderCats(){
+ $('cats').innerHTML=SOURCES.map(s=>`<button type="button" class="cat${state.errors[s.key]?' err':''}" data-k="${s.key}" aria-pressed="${!!state.enabled[s.key]}" title="${state.errors[s.key]?'Error: '+esc(state.errors[s.key]):'Show or hide'}"><span class="dot" style="background:${s.color}"></span>${s.label} <span class="n">${state.errors[s.key]?'!':(state.counts[s.key]??'…')}</span></button>`).join('');
+ for(const b of $('cats').children)b.onclick=()=>{const k=b.dataset.k;state.enabled[k]=!state.enabled[k];save();renderCats();render()};
+}
+
+function render(){
+ const q=$('q').value.trim().toLowerCase();
+ let it=state.items.filter(i=>state.enabled[i.src.key]&&(!q||(i.title+' '+i.sub+' '+i.src.label).toLowerCase().includes(q)));
+ it.sort($('sort').value==='dist'?(a,b)=>a.d-b.d:(a,b)=>(b.date||0)-(a.date||0)||a.d-b.d);
+ layer.clearLayers();
+ for(const i of it){const m=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:i.src.color,fillOpacity:.95}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.src.label)} · ${km(i.d)} away<br>${i.links[0]?`<a href="${esc(i.links[0][1])}" target="_blank" rel="noopener">${esc(i.links[0][0])}</a>`:''}`);
+  m.on('click',()=>{const el=document.getElementById(i.uid);if(el){el.scrollIntoView({block:'nearest',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}});
+  m.addTo(layer);markers[i.uid]=m}
+ if(!state.center){$('list').innerHTML='';return}
+ $('list').innerHTML=it.length?it.slice(0,400).map(i=>`<li class="item" id="${i.uid}" style="--c:${i.src.color}">
+  <div class="meta"><span class="k">${esc(i.src.label)}</span><span>${km(i.d)} away</span>${i.date?`<span>${esc(ago(i.date))}</span>`:''}</div>
+  <div class="t" data-u="${i.uid}">${esc(i.title||'Untitled')}</div>
+  ${i.sub?`<div class="s">${esc(i.sub)}</div>`:''}
+  ${i.body?`<div class="s">${esc(i.body.length>220?i.body.slice(0,220)+'…':i.body)}</div>`:''}
+  <div class="links">${i.links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${gmaps(i.pt[0],i.pt[1])}" target="_blank" rel="noopener">Google Maps</a></div></li>`).join('')
+  :`<li class="empty">${Object.keys(state.counts).length<SOURCES.length?'Loading…':'Nothing matches within this radius and time window. Try a larger radius, a longer time window, or turn on more categories.'}</li>`;
+ for(const t of $('list').querySelectorAll('.t'))t.onclick=()=>{const m=markers[t.dataset.u];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup()}};
+}
+
+// City newsroom RSS. The newsroom may not allow cross-site reads; then we show a link instead.
+const FEEDS=['https://newsroom.calgary.ca/tagfeed/en/tags/city__news','https://newsroom.calgary.ca/tagfeed/en/tags/transportation,city__news'];
+let news=null;
+async function loadNews(){
+ for(const u of FEEDS){try{const t=await (await fetch(u)).text();const x=new DOMParser().parseFromString(t,'text/xml');
+  const items=[...x.querySelectorAll('item')].map(n=>({title:n.querySelector('title')?.textContent||'',link:n.querySelector('link')?.textContent||'',date:new Date(n.querySelector('pubDate')?.textContent||''),desc:(n.querySelector('description')?.textContent||'').replace(/<[^>]+>/g,' ')}));
+  if(items.length)return items}catch(e){}}
+ return[]}
+async function renderNews(){
+ if(!news){$('newsStatus').textContent='Loading City news…';news=await loadNews()}
+ if(!news.length){$('newsStatus').innerHTML='The City newsroom feed could not be read from this page (the site blocks cross-site reads). <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the newsroom</a>.';$('news').innerHTML='';return}
+ const keys=[state.community,...state.streets].filter(k=>k&&k.length>3);
+ const scored=news.map(n=>({...n,hit:keys.some(k=>(n.title+' '+n.desc).toLowerCase().includes(k))})).sort((a,b)=>b.hit-a.hit||b.date-a.date).slice(0,12);
+ $('newsStatus').textContent=keys.length?`Latest City news. Items that mention ${keys.map(titleCase).join(' or ')} are listed first.`:'Latest City news.';
+ $('news').innerHTML=scored.map(n=>`<li class="item" style="--c:${n.hit?'#d6127e':'#93a7b0'}"><div class="meta"><span class="k">${n.hit?'Mentions your area':'City news'}</span><span>${esc(fmt(n.date))}</span></div><div class="t">${esc(n.title)}</div><div class="s">${esc(n.desc.trim().slice(0,200))}${n.desc.length>200?'…':''}</div><div class="links"><a href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join('');
+}
+
+renderCats();renderNews();
+if($('addr').value)geocode($('addr').value).then(ok=>ok&&run());
+}
+</script>
+</body>
+</html>
