@@ -187,7 +187,7 @@ function drawTransit(){if(!tState)return;const {stops,routes,deps}=tState;const 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tState&&tState.id===runId)live(runId)});
 
 function go(p){const id=++runId;$('status').innerHTML=`Services for <b>${esc(p.label)}</b>.`;waste(p,id);snow(p,id);transit(p,id)}
-YYC.form(go);
+YYC.form(go);YYC.mapPick(map,go);
 }
 </script>
 <script src="info.js"></script>

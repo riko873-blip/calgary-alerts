@@ -10,6 +10,10 @@ window.YYC={
   const r=await (await fetch(u)).json();if(!r.length)return null;return{lat:+r[0].lat,lon:+r[0].lon,label:r[0].display_name.split(',').slice(0,2).join(','),osm:r[0].address}},
  // Community name for a point, from the City's community boundaries.
  async community(lat,lon){try{const r=await this.soda('surr-xmvs',{$select:'name',$where:`intersects(multipolygon,'POINT (${lon} ${lat})')`,$limit:1});return r[0]?.name||''}catch(e){return''}},
+ // Clicking the map picks that spot, like searching an address there.
+ mapPick(map,go){map.getContainer().style.cursor='crosshair';map.on('click',async e=>{const p={lat:e.latlng.lat,lon:e.latlng.lng,label:'The selected spot'};const st=this.$('status');if(st)st.textContent='Looking up the spot you picked…';
+  try{const a=await (await fetch('https://nominatim.openstreetmap.org/reverse?'+new URLSearchParams({lat:p.lat,lon:p.lon,format:'jsonv2',zoom:18,addressdetails:1}))).json();const ad=a.address||{};const l=[ad.house_number,ad.road].filter(Boolean).join(' ');if(l)p.label=l;p.osm=ad}catch(x){}
+  go(p)})},
  // Wire up the page's address form: remembers the address and runs go(place) on submit and on load.
  form(go){const $=this.$;$('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();if(!a)return;
    try{localStorage.setItem('yycTaxAddr',a);const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');s.addr=a;localStorage.setItem('yycAlerts',JSON.stringify(s))}catch(x){}

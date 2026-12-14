@@ -53,7 +53,7 @@
  </form>
 </div></header>
 <main class="wrap">
- <p class="status" id="status">Enter an address to see what's nearby.</p>
+ <p class="status" id="status">Enter an address, or click the map, to see what's nearby.</p>
  <div class="lay">
   <div><div id="map" role="region" aria-label="Map of nearby amenities"></div></div>
   <div><section class="card safe" id="safety" hidden></section><div class="chips" id="chips"></div><div id="out"></div>
@@ -128,7 +128,7 @@ function go(p){const id=++runId;safeLayer.clearLayers();safety(p,id);st={items:{
    st.items[c.k]=list.filter(it=>isFinite(it.d)&&it.d<=r*1.05).sort((a,b)=>a.d-b.d);render()})
   .catch(e=>{if(id!==runId)return;st.errs[c.k]=e.message;render()})}
 $('radius').onchange=()=>{if(st.p)go(st.p)};
-render();YYC.form(go);
+render();YYC.form(go);YYC.mapPick(map,go);
 }
 </script>
 <script src="info.js"></script>

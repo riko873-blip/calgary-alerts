@@ -51,7 +51,7 @@
  </form>
 </div></header>
 <main class="wrap">
- <p class="status" id="status">Enter an address to see its community.</p>
+ <p class="status" id="status">Enter an address, or click the map, to see its community.</p>
  <div class="lay">
   <div class="side"><div id="map" role="region" aria-label="Community boundary map"></div><div class="card" id="links" hidden></div></div>
   <div class="cards" id="out"></div>
@@ -138,7 +138,7 @@ async function go(p){
   ${DC&&DC.length?`<h3>Most Common (Last 12 Months)</h3><div class="rows">${DC.slice(0,6).map(r=>`<div class="br" style="grid-template-columns:12em minmax(0,1fr) 4.5em;--c:#7b2cbf"><span>${esc(tc(r.category_level_1))}</span><span class="t"><b style="width:${+r.n/+DC[0].n*100}%"></b></span><span class="n">${nf(+r.n)}</span></div>`).join('')}</div>`:''}
   <p class="note">Social disorder means calls to police about things like disturbances, suspicious people, drug or alcohol activity and public safety concerns. It is not reported crime. Per-resident rates use the ${esc(p0?.census_year||'2019')} census population, and communities with downtown, shopping or transit hubs draw more calls than their population suggests. Calgary Police publish crime statistics separately (see Links).</p>`;
 }
-YYC.form(go);
+YYC.form(go);YYC.mapPick(map,go);
 }
 </script>
 <script src="info.js"></script>

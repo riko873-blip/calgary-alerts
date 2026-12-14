@@ -49,7 +49,7 @@
  </form>
 </div></header>
 <main class="wrap">
- <p class="status" id="status">Enter an address to see who represents it.</p>
+ <p class="status" id="status">Enter an address, or click the map, to see who represents it.</p>
  <div class="lay"><div id="out"></div><div><div class="bchips" id="bchips" hidden></div><div id="map" role="region" aria-label="Map of electoral boundaries"></div><p class="note" id="bnote">Pick a boundary above the map to see it.</p></div></div>
 </main>
 <footer class="wrap">Data: <a href="https://represent.opennorth.ca/" target="_blank" rel="noopener">Represent by Open North</a> (councillors, MLAs and MPs, compiled from official sources), City of Calgary Open Data (Ward Boundaries). Map © OpenStreetMap contributors. Not an official government product. Check the official sites for the latest contact details.</footer>
@@ -120,7 +120,7 @@ async function go(p){
  const cc=list.find(r=>/councillor/i.test(r.elected_office));
  const mism=w&&cc&&!(new RegExp('\\b'+w.ward_num+'\\b').test(cc.district_name));
  $('status').innerHTML=`Representatives for <b>${esc(p.label)}</b>${w?`, in <b>Ward ${esc(w.ward_num)}</b>`:''}.${mism?' Note: the ward lookups disagree; check the City ward map.':''}`}
-YYC.form(go);
+YYC.form(go);YYC.mapPick(map,go);
 }
 </script>
 <script src="info.js"></script>
