@@ -50,9 +50,9 @@ async function fireban(debug) {
   return m ? m[1].trim() : null;
 }
 export async function onRequestGet({ request, waitUntil }) {
-  const key = new Request(new URL('/api/alerts', request.url));
-  const hit = await caches.default.match(key); if (hit) return hit;
+  const key = new Request(new URL('/api/alerts?v=2', request.url));
   const debug = new URL(request.url).searchParams.has('debug');
+  const hit = !debug && await caches.default.match(key); if (hit) return hit;
   const [w, a, f] = await Promise.allSettled([weather(debug), aqhi(), fireban(debug)]);
   const body = {
     checked: new Date().toISOString(),
