@@ -59,6 +59,9 @@ li.item.hl{outline:2px solid var(--accent)}
 .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}
 .links a{color:var(--accent)}
+.dt summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);min-height:28px}
+.dt dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;margin:6px 0 2px;font-size:14px}
+.dt dt{color:var(--mute)}.dt dd{margin:0;overflow-wrap:anywhere}
 .empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
 section.news{margin-top:22px}
 h2{font-size:22px;margin:0 0 8px}
@@ -124,6 +127,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titleCase=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
 const dmap=n=>'https://dmap.calgary.ca/?p='+encodeURIComponent(n);
+// DMap only lists applications that are still active; finished, new or cancelled ones show "Application not found".
+const onDmap=s=>/circulation|review|advertis|pending decision|pending appeal|^hold|submitted|received/i.test(s||'')&&!/cancel|refus|released|complet|closed|expired|revoked|withdrawn|approved|inactive/i.test(s||'');
+const d8=v=>{const d=v&&new Date(v);return d&&!isNaN(d)?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):''};
 const gmaps=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
 const ptOf=r=>{const c=r.point?.coordinates||r.multipoint?.coordinates?.[0];if(c)return[+c[1],+c[0]];const la=parseFloat(r.latitude),lo=parseFloat(r.longitude);return isFinite(la)&&isFinite(lo)?[la,lo]:null};
 const money=v=>v&&+v?'$'+Math.round(+v).toLocaleString():'';
@@ -140,15 +146,23 @@ const SOURCES=[
  {key:'notice',label:'Proposed developments',color:'#d6127e',id:'8rd9-gix2',date:'dp_ad_dt',
   row:r=>({title:`${r.xtrnl_file_no}: ${r.job_dscrn||'Development permit'}`,sub:[titleCase(r.posse_addr),r.job_sta_lng_dscrn,r.lud_cd&&'Zoning '+r.lud_cd,r.dp_ad_end_dt&&'Comments until '+fmt(parseDate(r.dp_ad_end_dt))].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.xtrnl_file_no)]]})},
  {key:'dp',label:'Development permits',color:'#7b2cbf',id:'6933-unw5',date:'applieddate',
-  row:r=>({title:`${r.permitnum}: ${r.description||r.proposedusedescription||'Development permit'}`,sub:[titleCase(r.address),r.statuscurrent,r.decision&&'Decision: '+r.decision,r.permitteddiscretionary].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||r.proposedusedescription||'Development permit'}`,sub:[titleCase(r.address),r.statuscurrent,r.decision&&'Decision: '+r.decision].filter(Boolean).join(' · '),
+   details:[['Permit',r.permitnum],['Status',r.statuscurrent],['Applied',d8(r.applieddate)],['Decision',r.decision&&`${r.decision}${r.decisiondate?' ('+d8(r.decisiondate)+')':''}`],['Released',d8(r.releasedate)],['Type',r.permitteddiscretionary],['Category',r.category],['Proposed use',r.proposedusedescription],['Zoning',r.landusedistrict],['Applicant',r.applicant],['Community',titleCase(r.communityname)],['Appeal (SDAB)',r.sdabnumber&&`${r.sdabnumber}${r.sdabdecision?' · '+r.sdabdecision:''}`]],
+   links:onDmap(r.statuscurrent)?[['Open in DMap',dmap(r.permitnum)]]:[]})},
  {key:'landuse',label:'Land use / rezoning',color:'#1b7f5a',id:'33vi-ew4s',date:'applieddate',clientGeo:true,
-  row:r=>({title:`${r.permitnum}: ${r.description||'Land use redesignation'}`,sub:[titleCase(r.address),r.statuscurrent,r.fromlud&&`${r.fromlud} → ${r.proposedlud||'?'}`].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||'Land use redesignation'}`,sub:[titleCase(r.address),r.statuscurrent,r.fromlud&&`${r.fromlud} → ${r.proposedlud||'?'}`].filter(Boolean).join(' · '),
+   details:[['File',r.permitnum],['Status',r.statuscurrent],['Applied',d8(r.applieddate)],['Completed',d8(r.completeddate)],['From',r.fromlud],['Proposed',r.proposedlud],['Applicant',r.applicant],['Addresses',r.locationaddresses]],
+   links:onDmap(r.statuscurrent)?[['Open in DMap',dmap(r.permitnum)]]:[]})},
  {key:'bp',label:'Building permits',color:'#3a6ea5',id:'c2es-76ed',date:'applieddate',off:true,
-  row:r=>({title:`${r.permitnum}: ${r.description||r.workclass||'Building permit'}`,sub:[titleCase(r.originaladdress),r.permittype,r.statuscurrent,money(r.estprojectcost)&&'Est. '+money(r.estprojectcost)].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||r.workclass||'Building permit'}`,sub:[titleCase(r.originaladdress),r.permittype,r.statuscurrent,money(r.estprojectcost)&&'Est. '+money(r.estprojectcost)].filter(Boolean).join(' · '),
+   details:[['Permit',r.permitnum],['Status',r.statuscurrent],['Applied',d8(r.applieddate)],['Issued',d8(r.issueddate)],['Completed',d8(r.completeddate)],['Type',r.permittype],['Work',[r.workclassgroup,r.workclass].filter(Boolean).join(' · ')],['Est. cost',money(r.estprojectcost)],['Housing units',+r.housingunits?r.housingunits:''],['Floor area',+r.totalsqft?Math.round(+r.totalsqft).toLocaleString()+' sq ft':''],['Applicant',r.applicantname],['Contractor',r.contractorname],['Community',titleCase(r.communityname)]],
+   links:[]})},
  {key:'water',label:'Water main breaks',color:'#0a84c6',id:'dpcu-jr23',date:'break_date',minDays:365,
   row:r=>({title:'Water main break',sub:[r.status&&titleCase(r.status),'Shown for the past year: this dataset updates slowly'].filter(Boolean).join(' · '),links:[['Water service info','https://www.calgary.ca/water.html']]})},
  {key:'311',label:'311 requests',color:'#6b7b83',id:'iahh-g8bj',date:'requested_date',off:true,limit:400,
-  row:r=>({title:r.service_name,sub:[titleCase(r.address),r.status_description,r.agency_responsible].filter(Boolean).join(' · '),links:[['311 online','https://www.calgary.ca/311.html']]})},
+  row:r=>({title:r.service_name,sub:[r.address?titleCase(r.address):r.location_type==='Community Centrepoint'?'Location shown is the community centre point, not the exact spot':'',r.status_description,r.agency_responsible].filter(Boolean).join(' · '),
+   details:[['Request #',r.service_request_id],['Status',r.status_description],['Requested',d8(r.requested_date)],['Last updated',d8(r.updated_date)],['Closed',d8(r.closed_date)],['Handled by',r.agency_responsible],['Reported via',r.source],['Community',titleCase(r.comm_name)],['Location',r.address?titleCase(r.address):r.location_type]],
+   links:[['Look up on 311 Online','https://www.calgary.ca/311online']]})},
 ];
 
 const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
@@ -250,6 +264,7 @@ function render(){
   <div class="t" data-u="${i.uid}">${esc(i.title||'Untitled')}</div>
   ${i.sub?`<div class="s">${esc(i.sub)}</div>`:''}
   ${i.body?`<div class="s">${esc(i.body.length>220?i.body.slice(0,220)+'…':i.body)}</div>`:''}
+  ${i.details?.some(x=>x[1])?`<details class="dt"><summary>Details</summary><dl>${i.details.filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`:''}
   <div class="links">${i.links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${gmaps(i.pt[0],i.pt[1])}" target="_blank" rel="noopener">Google Maps</a></div></li>`).join('')
   :`<li class="empty">${Object.keys(state.counts).length<SOURCES.length?'Loading…':'Nothing matches within this radius and time window. Try a larger radius, a longer time window, or turn on more categories.'}</li>`;
  for(const t of $('list').querySelectorAll('.t'))t.onclick=()=>{const m=markers[t.dataset.u];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup()}};
