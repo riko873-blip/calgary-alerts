@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Property Assessments · Calgary</title>
 <script src="default.js"></script>
-<meta name="description" content="Search real estate listings around a Calgary address and see City-assessed values and year-over-year changes for nearby properties.">
+<meta name="description" content="See City-assessed values and year-over-year changes for properties around a Calgary address.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -80,10 +80,6 @@ footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
 .sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
 .sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
 
-.lcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.lc{display:block;text-decoration:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:5px solid var(--c)}
-.lc b{display:block;font-size:16px}.lc span{font-size:14px;color:var(--mute)}
-.lc::after{content:"Opens ↗";display:block;font-size:13px;color:var(--accent);font-weight:700;margin-top:4px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
 .stat .l{font-size:13px;color:var(--mute)}
@@ -96,7 +92,6 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink
 .tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .tabsr button{min-height:36px;font-size:14px;border-radius:999px}
 .tabsr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.warn{background:color-mix(in srgb,#f0c419 18%,var(--panel));border:1px solid color-mix(in srgb,#f0c419 50%,var(--line));border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
 .scroll{overflow-x:auto;max-height:70vh;overflow-y:auto}
 select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
 /* Title Case for headings, titles, tabs, labels and buttons */
@@ -107,7 +102,7 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
 <header><div class="wrap">
  <nav class="tabs"><a href="./">Community Impacts</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html" aria-current="page">Local Property Assessments</a></nav>
  <h1>Local Property Assessments</h1>
- <p class="lede">Jump straight to listings around any Calgary address, and see what nearby homes are worth according to the City's latest assessments and how much they changed this year.</p>
+ <p class="lede">See what properties around any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p>
  <form id="f">
   <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 15 Deermeade Place SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
   <label class="f">Area<select id="radius"><option value="250">250 m</option><option value="500" selected>500 m</option><option value="1000">1 km</option></select></label>
@@ -117,15 +112,12 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
  <div><div id="map" role="region" aria-label="Map of nearby properties shaded by assessed value"></div></div>
  <div>
   <p class="status" id="status">Enter an address to begin, or click the map.</p>
-  <div class="card"><h2>Listings and recent sales</h2>
-   <div class="warn">Listing and sale prices in Alberta come from the realtors' MLS system, which isn't free public data and can't legally be pulled into this page. These buttons open the official sites zoomed to your area instead.</div>
-   <div class="lcards" id="lcards"></div></div>
   <div class="card"><h2>Area values from City assessments</h2><div id="stats"><p class="status">Search an address to see nearby values.</p></div>
    <p class="note">Assessed values are the City's estimate of market value as of July 1 of the year before, so they're a guide to what homes are worth, not actual sale prices.</p></div>
  </div>
  <div><div class="card"><h2>Nearby properties</h2><div class="tabsr" id="types"></div><div class="scroll" id="tbl"><p class="status">No address yet.</p></div></div></div>
 </main>
-<footer class="wrap">Assessed values: City of Calgary Open Data (current and historical property assessments). Listings and sales open on REALTOR.ca, HonestDoor and CREB. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="wrap">Assessed values: City of Calgary Open Data (current and historical property assessments). Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -148,16 +140,7 @@ new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const layer=L.layerGroup().addTo(map);let ring,home;
 map.on('click',e=>{st.label='map point';go([e.latlng.lat,e.latlng.lng])});
 
-function links(c,r){const[la,lo]=c,dLa=r/111320,dLo=r/(111320*Math.cos(la*Math.PI/180));
- const box=`LatitudeMax=${(la+dLa).toFixed(5)}&LongitudeMax=${(lo+dLo).toFixed(5)}&LatitudeMin=${(la-dLa).toFixed(5)}&LongitudeMin=${(lo-dLo).toFixed(5)}`;
- const rc=(t,id)=>`https://www.realtor.ca/map#ZoomLevel=15&Center=${la.toFixed(5)}%2C${lo.toFixed(5)}&${box}&Sort=6-D&PropertyTypeGroupID=1&TransactionTypeId=${id}&PropertySearchTypeId=0&Currency=CAD`;
- const comm=st.comm?encodeURIComponent(st.comm+' Calgary'):'Calgary';
- const L2=[['#d6127e','For sale on REALTOR.ca','Active MLS listings in this area',rc('sale',2)],['#7b2cbf','For rent on REALTOR.ca','Rental listings in this area',rc('rent',3)],
-  ['#1b7f5a','Sold prices on HonestDoor','Past sale prices and estimates (free account may be needed)',`https://www.honestdoor.com/search?q=${comm}`],
-  ['#3a6ea5','CREB market statistics','Monthly benchmark prices and sales by Calgary district','https://www.creb.com/Housing_Statistics/'],
-  ['#a8551b','Google Maps','Street view and nearby amenities',`https://www.google.com/maps/@${la},${lo},16z`]];
- $('lcards').innerHTML=L2.map(([c,t,d,u])=>`<a class="lc" style="--c:${c}" href="${esc(u)}" target="_blank" rel="noopener"><b>${t}</b><span>${d}</span></a>`).join('')}
-links([51.045,-114.065],2500);
+
 
 $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();
  try{localStorage.setItem('yycTaxAddr',a)}catch(x){}
@@ -168,7 +151,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').
  catch(x){$('status').textContent='Address lookup failed. Click the map instead.'}});
 $('radius').onchange=()=>{if(st.center)go(st.center)};
 
-async function go(c){st.center=c;const r=+$('radius').value;links(c,r);
+async function go(c){st.center=c;const r=+$('radius').value;
  home&&home.remove();ring&&ring.remove();
  home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(map);
  ring=L.circle(c,{radius:r,color:'#d6127e',weight:2,fill:false}).addTo(map);map.fitBounds(ring.getBounds());
