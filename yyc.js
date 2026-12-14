@@ -1,0 +1,22 @@
+// Small helpers shared by the newer pages.
+window.YYC={
+ $:id=>document.getElementById(id),
+ esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+ SODA:'https://data.calgary.ca/resource/',
+ async soda(id,p){const r=await fetch(this.SODA+id+'.json?'+new URLSearchParams(p));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()},
+ // Address -> {lat,lon,label}. Uses the picked suggestion when there is one, else OpenStreetMap Nominatim.
+ async locate(a){const pk=window.YYC_PICK;if(pk&&pk.label===a&&isFinite(pk.lat))return{lat:pk.lat,lon:pk.lon,label:a};
+  const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:/calgary/i.test(a)?a:a+', Calgary, Alberta',format:'jsonv2',limit:1,countrycodes:'ca',addressdetails:1,viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
+  const r=await (await fetch(u)).json();if(!r.length)return null;return{lat:+r[0].lat,lon:+r[0].lon,label:r[0].display_name.split(',').slice(0,2).join(','),osm:r[0].address}},
+ // Community name for a point, from the City's community boundaries.
+ async community(lat,lon){try{const r=await this.soda('surr-xmvs',{$select:'name',$where:`intersects(multipolygon,'POINT (${lon} ${lat})')`,$limit:1});return r[0]?.name||''}catch(e){return''}},
+ // Wire up the page's address form: remembers the address and runs go(place) on submit and on load.
+ form(go){const $=this.$;$('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();if(!a)return;
+   try{localStorage.setItem('yycTaxAddr',a);const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');s.addr=a;localStorage.setItem('yycAlerts',JSON.stringify(s))}catch(x){}
+   $('status').textContent='Finding '+a+'…';
+   try{const p=await this.locate(a);if(!p){$('status').textContent='Could not find that address in Calgary. Pick one of the suggestions as you type.';return}go(p)}
+   catch(x){$('status').textContent='Address lookup failed. Please try again.'}});
+  window.YYC_SHARE&&YYC_SHARE.apply();
+  let saved='';try{saved=localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr||''}catch(x){}
+  if(saved){$('addr').value=saved;$('f').requestSubmit()}}
+};

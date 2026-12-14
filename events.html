@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Events · Calgary</title>
 <script src="default.js"></script>
+<script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <script src="config.js"></script>
 <meta name="description" content="Upcoming Scotiabank Saddledome events and City of Calgary events near any Calgary address, with dates, details and links.">
@@ -126,7 +127,7 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
 </head>
 <body>
 <header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
  <h1>Live Events</h1>
  <p class="lede">What's on at the Scotiabank Saddledome, and City of Calgary events, programs and activities near any address.</p>
  <form id="f">
@@ -278,6 +279,7 @@ function render(){
 }
 saddledome();
 let saved='';try{saved=localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr||''}catch(x){}
+window.YYC_SHARE&&YYC_SHARE.apply();
 if(saved){$('addr').value=saved;$('f').requestSubmit()}
 }
 </script>

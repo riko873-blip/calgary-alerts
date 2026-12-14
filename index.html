@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Community Impacts · Calgary</title>
 <script src="default.js"></script>
+<script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <meta name="description" content="Enter a Calgary address and a radius to see City of Calgary traffic incidents, construction, detours, development applications, water main breaks, 311 requests and City news near it, each linked to its source.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,9 +109,9 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
 </head>
 <body>
 <header><div class="wrap">
-  <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="events.html">Live Events</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+  <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
   <h1>What's happening near you in Calgary</h1>
-  <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, 311 requests and City news. Every item links to its source.</p>
+  <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, and 311 requests. Every item links to its source.</p>
   <form id="f">
     <div class="f grow"><label for="addr">Address or place in Calgary</label><div class="sbox"><input id="addr" autocomplete="street-address" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
     <label class="f">Radius<span class="rad"><input id="radius" type="range" min="250" max="5000" step="250" value="1000"><span id="radv">1 km</span></span></label>
@@ -133,10 +134,7 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
   </div>
   <aside class="side">
   <section class="news">
-    <h2>City news</h2>
-    <p class="status" id="newsStatus">Latest releases from the City of Calgary newsroom. Items mentioning your community or nearby streets are flagged.</p>
-    <ol id="news"></ol>
-    <h2 style="margin-top:22px">Outages and service changes</h2>
+    <h2>Outages and service changes</h2>
     <p class="status">These services publish no location data the page can query, so open them directly.</p>
     <div class="quick">
       <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
@@ -204,6 +202,8 @@ const SOURCES=[
 const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
 try{const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');Object.assign(state.enabled,s.enabled||{});if(s.addr)$('addr').value=s.addr;if(s.radius)$('radius').value=s.radius;if(s.days)$('days').value=s.days}catch(e){}
 SOURCES.forEach(s=>{if(!(s.key in state.enabled))state.enabled[s.key]=!s.off});
+try{const sh=window.YYC_SHARE?.params?.show;if(sh){const on=sh.split(',');SOURCES.forEach(s=>state.enabled[s.key]=on.includes(s.key))}}catch(e){}
+window.YYC_SHARE_EXTRA=()=>({show:SOURCES.filter(s=>state.enabled[s.key]).map(s=>s.key).join(',')});
 const save=()=>{try{localStorage.setItem('yycAlerts',JSON.stringify({enabled:state.enabled,addr:$('addr').value,radius:$('radius').value,days:$('days').value}))}catch(e){}};
 
 const fmt=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
@@ -321,23 +321,7 @@ function render(){
  for(const t of $('list').querySelectorAll('.t'))t.onclick=()=>{const m=markers[t.dataset.u];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup()}};
 }
 
-// City news: our /api/news function reads the newsroom RSS (the newsroom blocks cross-site reads);
-// if that's unavailable, fall back to the City's newsroom open dataset (headlines only).
-let news=null;
-async function loadNews(){
- try{const j=await (await fetch('api/news')).json();if(j.items?.length)return j.items.map(n=>({...n,date:new Date(n.date)}))}catch(e){}
- try{const rows=await (await fetch(SODA+'3x6m-4vs7.json?'+new URLSearchParams({$order:'pubdate DESC',$limit:40}))).json();
-  const items=rows.filter(r=>r.link&&!/newsroom\.calgary\.ca\/?$/.test(r.link)).map(r=>({title:r.title||'',link:r.link,date:new Date(r.pubdate),desc:'',cats:[],img:''}));
-  if(items.length)return items}catch(e){}
- return[]}
-async function renderNews(){
- if(!news){$('newsStatus').textContent='Loading City news…';news=await loadNews()}
- if(!news.length){$('newsStatus').innerHTML='City news could not be loaded right now. <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the newsroom</a>.';$('news').innerHTML='';return}
- const keys=[state.community,...state.streets].filter(k=>k&&k.length>3);
- const scored=news.map(n=>({...n,hit:keys.some(k=>(n.title+' '+n.desc).toLowerCase().includes(k))})).sort((a,b)=>b.hit-a.hit||b.date-a.date).slice(0,12);
- $('newsStatus').textContent=keys.length?`Latest City news. Items that mention ${keys.map(titleCase).join(' or ')} are listed first.`:'Latest City news.';
- $('news').innerHTML=scored.map(n=>`<li class="item" style="--c:${n.hit?'#d6127e':'#93a7b0'}"><div class="meta"><span class="k">${n.hit?'Mentions your area':'City news'}</span><span>${esc(fmt(n.date))}</span></div><div class="t">${esc(n.title)}</div>${n.desc?`<div class="s">${esc(n.desc.trim().slice(0,200))}${n.desc.length>200?'…':''}</div>`:''}<div class="links"><a href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join('');
-}
+function renderNews(){} // City news has its own page now (news.html)
 
 renderCats();renderNews();
 if($('addr').value)geocode($('addr').value).then(ok=>ok&&run());

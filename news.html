@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City News · Calgary</title>
+<script src="default.js"></script>
+<script src="site.js"></script>
+<script src="autocomplete.js"></script>
+<script src="yyc.js"></script>
+<meta name="description" content="Latest City of Calgary news releases, sorted by topic, with stories that mention your community flagged.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px}
+.tp{display:flex;flex-wrap:wrap;gap:6px}
+.tp button{font-size:14px;padding:4px 12px;min-height:34px;border-radius:999px}
+.tp button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tp button .n{opacity:.65;margin-left:4px;font-weight:800}
+#q{flex:1 1 220px;max-width:360px;min-height:38px;font-size:15px}
+#news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+#news li{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+#news li.hitc{box-shadow:0 0 0 2px #d6127e}
+#news .im{height:8px;background:var(--c)}
+#news .im.ph{height:150px;background-size:cover;background-position:center}
+#news .bd{padding:12px 14px 14px;display:grid;gap:6px;flex:1;align-content:start}
+#news .m{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#news .hit{background:#d6127e;color:#fff;border-radius:999px;padding:1px 9px;font-weight:800;font-size:12px;text-transform:capitalize}
+#news a.t{font-weight:800;font-size:17px;color:inherit;text-decoration:none;line-height:1.3}
+#news a.t:hover{text-decoration:underline}
+#news .sd{font-size:14px;color:var(--mute)}
+#news .rd{margin-top:auto;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;text-transform:capitalize}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html" aria-current="page">City News</a><a href="services.html">City Services Info</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <h1>City News</h1>
+ <p class="lede">The latest City of Calgary news releases, sorted by topic. Enter your address and stories that mention your community or street are flagged and listed first.</p>
+ <form id="f">
+  <div class="f grow"><label for="addr">Address in Calgary (optional)</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search"><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+ </form>
+</div></header>
+<main class="wrap">
+ <p class="status" id="status">Loading City news…</p>
+ <div class="tools"><div class="tp" id="topics"></div><input id="q" type="search" placeholder="Search headlines"></div>
+ <ol id="news"></ol>
+ <p class="note">Source: <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">City of Calgary newsroom</a>. Topics are sorted automatically from each headline and summary, so a few may land in the wrong group.</p>
+</main>
+<footer class="wrap">News: City of Calgary newsroom and the City's newsroom open dataset. Geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script>
+{
+const {$,esc}=YYC;
+const TOPICS=[['Roads And Transit','#e0362c',/\b(road|traffic|transit|ctrain|c-train|bus|lane|closure|detour|construction|bridge|interchange|parking|snow|plow|sidewalk|pathway|bike|cycle|street)/i],
+ ['Safety','#7b2cbf',/\b(police|fire|offender|charge|arrest|emergency|safety|crime|warning|advisory|missing|collision)/i],
+ ['Water And Utilities','#0a84c6',/\b(water|wastewater|sewer|outage|utilit|flood|river|drainage|waste|recycl|cart|compost|landfill|feeder main)/i],
+ ['Parks And Recreation','#1b7f5a',/\b(park|recreation|pool|arena|library|festival|event|skating|rink|playground|zoo|leisure|program|tree|sport)/i],
+ ['Council And Planning','#f08a00',/\b(council|mayor|budget|tax|plan|zoning|rezoning|development|housing|committee|vote|election|bylaw|policy|engagement)/i]];
+const OTHER=['Other City News','#5b6f7a'];
+const topicOf=n=>{const t=n.title+' '+(n.desc||'')+' '+(n.cats||[]).join(' ');return TOPICS.find(x=>x[2].test(t))||OTHER};
+const fmt=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
+const tc=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase());
+let news=[],keys=[],topic=new URLSearchParams(location.search).get('topic')||'All',area='';
+window.YYC_SHARE_EXTRA=()=>({topic:topic!=='All'?topic:''});
+
+async function load(){
+ try{const j=await (await fetch('api/news')).json();if(j.items?.length)return j.items.map(n=>({...n,date:new Date(n.date)}))}catch(e){}
+ try{const rows=await YYC.soda('3x6m-4vs7',{$order:'pubdate DESC',$limit:60});
+  return rows.filter(r=>r.link&&!/newsroom\.calgary\.ca\/?$/.test(r.link)).map(r=>({title:r.title||'',link:r.link,date:new Date(r.pubdate),desc:'',cats:[],img:''}))}catch(e){}
+ return []}
+
+function render(){
+ if(!news.length){$('status').innerHTML='City news could not be loaded right now. <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">Open the City newsroom</a>.';return}
+ const q=$('q').value.trim().toLowerCase();
+ const all=news.map(n=>({...n,hit:keys.some(k=>(n.title+' '+(n.desc||'')).toLowerCase().includes(k)),tp:topicOf(n)})).sort((a,b)=>b.hit-a.hit||b.date-a.date);
+ const names=['All',...(all.some(n=>n.hit)?['Mentions Your Area']:[]),...[...TOPICS,OTHER].map(t=>t[0]).filter(t=>all.some(n=>n.tp[0]===t))];
+ if(!names.includes(topic))topic='All';
+ const inT=(n,t)=>t==='All'||(t==='Mentions Your Area'?n.hit:n.tp[0]===t);
+ $('topics').innerHTML=names.map(t=>`<button type="button" aria-pressed="${t===topic}" data-t="${esc(t)}">${esc(t)}<span class="n">${all.filter(n=>inT(n,t)).length}</span></button>`).join('');
+ for(const b of $('topics').children)b.onclick=()=>{topic=b.dataset.t;render()};
+ const shown=all.filter(n=>inT(n,topic)&&(!q||(n.title+' '+(n.desc||'')).toLowerCase().includes(q)));
+ $('status').innerHTML=`<b>${shown.length}</b> recent releases`+(keys.length?`. Stories that mention <b>${esc(keys.map(tc).join('</b> or <b>'))}</b> are flagged and listed first.`:'. Enter your address to flag stories about your area.');
+ $('news').innerHTML=shown.length?shown.map(n=>`<li class="${n.hit?'hitc':''}" style="--c:${n.tp[1]}"><div class="im${n.img?' ph':''}"${n.img?` style="background-image:url('${esc(n.img)}')"`:''}></div><div class="bd"><div class="m"><span class="pill">${esc(n.tp[0])}</span><span>${esc(fmt(n.date))}</span>${n.hit?'<span class="hit">Mentions your area</span>':''}</div><a class="t" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.desc?`<div class="sd">${esc(n.desc.length>260?n.desc.slice(0,260)+'…':n.desc)}</div>`:''}<a class="rd" href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join(''):'<li class="empty">No stories match.</li>';
+}
+$('q').oninput=render;
+
+async function go(p){
+ const o=p.osm||{};let comm=(o.neighbourhood||o.suburb||o.quarter||'');
+ if(!comm)comm=await YYC.community(p.lat,p.lon);
+ let road=o.road||'';
+ if(!road){try{const a=await (await fetch('https://nominatim.openstreetmap.org/reverse?'+new URLSearchParams({lat:p.lat,lon:p.lon,format:'jsonv2',zoom:17}))).json();road=a.address?.road||'';comm=comm||a.address?.neighbourhood||a.address?.suburb||''}catch(e){}}
+ const street=road.toLowerCase().replace(/\b(street|avenue|road|drive|trail|boulevard|way|crescent|close|court)\b.*$/,'').trim();
+ keys=[comm.toLowerCase(),street].filter(k=>k&&k.length>3);
+ render()}
+
+(async()=>{news=await load();render();YYC.form(go)})();
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>
