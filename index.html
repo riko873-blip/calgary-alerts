@@ -154,7 +154,7 @@ const parseDate=(s,utc)=>s?new Date(utc&&!/Z$/.test(s)?s+'Z':s):null;
 const SOURCES=[
  {key:'traffic',label:'Traffic incidents',color:'#e0362c',id:'35ra-9556',date:'start_dt_utc',utc:true,
   row:r=>({title:r.incident_info,sub:r.description,links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
- {key:'detour',label:'Construction detours',color:'#f08a00',id:'w8zq-79bq',date:'start_dt',active:'end_dt',
+ {key:'detour',label:'Construction detours',color:'#f08a00',id:'w8zq-79bq',date:'start_dt',active:'end_dt',clientGeo:true,
   row:r=>({title:r.construction_info||'Construction detour',sub:[r.description,r.end_dt&&'Until '+fmt(parseDate(r.end_dt))].filter(Boolean).join(' · '),links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
  {key:'roadproj',label:'Road projects',color:'#a8551b',id:'sizs-hgef',
   row:r=>({title:r.title,sub:[r.projecttype,r.completion&&'Completion: '+r.completion,r.budget&&'Budget: '+r.budget].filter(Boolean).join(' · '),body:r.description,links:r.url?[['Project page',r.url]]:[]})},
@@ -238,14 +238,17 @@ async function run(){
  state.items=[];state.counts={};state.errors={};
  status(`Loading City data within <b>${km(r)}</b> of <b>${esc(state.label)}</b>…`);renderCats();render();
  await Promise.all(SOURCES.map(async s=>{
-  const where=[];
-  if(!s.clientGeo)where.push(`within_circle(point, ${la}, ${lo}, ${r})`);
+  const load=async geo=>{const where=[];
+  if(geo)where.push(`within_circle(point, ${la}, ${lo}, ${r})`);
   if(s.date&&!s.active)where.push(`${s.date} >= '${s.minDays>days?floatTs(new Date(Date.now()-s.minDays*864e5)):since}'`);
   if(s.active)where.push(`(${s.active} >= '${now}' OR ${s.active} IS NULL)`);
-  const p={$limit:s.limit||(s.clientGeo?3000:500)};if(where.length)p.$where=where.join(' AND ');if(s.date)p.$order=s.date+' DESC';
-  try{
+  const p={$limit:s.limit||(geo?500:3000)};if(where.length)p.$where=where.join(' AND ');if(s.date)p.$order=s.date+' DESC';
    const url=SODA+s.id+'.json?'+new URLSearchParams(p);
-   let res;for(let a=0;a<3;a++){try{res=await fetch(url);if(res.ok)break}catch(e){res=null}if(id!==runId)return;await new Promise(z=>setTimeout(z,1200*(a+1)))}
+   let res;for(let a=0;a<3;a++){try{res=await fetch(url);if(res.ok||res.status===400)break}catch(e){res=null}if(id!==runId)return;await new Promise(z=>setTimeout(z,1200*(a+1)))}
+   return res};
+  try{
+   // If the City changes a dataset's location column to text, the map query fails with 400; then filter by distance here instead.
+   let res=await load(!s.clientGeo);if(id!==runId)return;if(res&&res.status===400&&!s.clientGeo)res=await load(false);if(id!==runId)return;
    if(!res||!res.ok)throw new Error(res?'HTTP '+res.status:'network error');
    const rows=await res.json();if(id!==runId)return;
    let n=0;
