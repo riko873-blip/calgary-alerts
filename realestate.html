@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Property Assessments · Calgary</title>
 <script src="default.js"></script>
+<script src="autocomplete.js"></script>
 <meta name="description" content="See City-assessed values and year-over-year changes for properties around a Calgary address.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -145,6 +146,7 @@ map.on('click',e=>{st.label='map point';go([e.latlng.lat,e.latlng.lng])});
 $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();
  try{localStorage.setItem('yycTaxAddr',a)}catch(x){}
  $('status').textContent='Finding '+a+'…';
+ const pk=window.YYC_PICK;if(pk&&pk.label===a&&isFinite(pk.lat)){st.label=a;st.comm='';go([pk.lat,pk.lon]);return}
  try{const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:/calgary/i.test(a)?a:a+', Calgary, Alberta',format:'jsonv2',limit:1,addressdetails:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
   const r=await (await fetch(u)).json();if(!r.length){$('status').textContent='Could not find that address in Calgary. Try adding the quadrant, or click the map.';return}
   st.label=r[0].display_name.split(',').slice(0,2).join(',');st.comm=r[0].address?.neighbourhood||r[0].address?.suburb||'';go([+r[0].lat,+r[0].lon])}

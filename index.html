@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Community Impacts · Calgary</title>
 <script src="default.js"></script>
+<script src="autocomplete.js"></script>
 <meta name="description" content="Enter a Calgary address and a radius to see City of Calgary traffic incidents, construction, detours, development applications, water main breaks, 311 requests and City news near it, each linked to its source.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -219,6 +220,7 @@ function setCenter(c,label){state.center=c;state.label=label;
 
 async function geocode(q){
  if(!q)return false;status('Finding <b>'+esc(q)+'</b>…');
+ const pk=window.YYC_PICK;if(pk&&pk.label===q&&isFinite(pk.lat)){setCenter([pk.lat,pk.lon],pk.label+', Calgary');reverse(pk.lat,pk.lon);return true}
  const qq=/calgary/i.test(q)?q:q+', Calgary, Alberta';
  const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:qq,format:'jsonv2',addressdetails:1,limit:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
  try{const r=await (await fetch(u,{headers:{'Accept-Language':'en'}})).json();
