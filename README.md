@@ -1,0 +1,7 @@
+# Calgary nearby alerts
+
+A single-page dashboard: enter a Calgary address and a radius to see live City of Calgary notices near it, including traffic incidents, construction detours, road projects, proposed developments, development and building permits, land use applications, water main breaks, 311 requests and City news. Each item links to its source.
+
+Live site: https://riko873-blip.github.io/calgary-alerts/
+
+Data comes straight from the browser to [City of Calgary Open Data](https://data.calgary.ca) (Socrata API), [Nominatim](https://nominatim.org) for address lookup, and the [City newsroom](https://newsroom.calgary.ca) RSS feed. There is no backend. Not an official City of Calgary product.
