@@ -33,7 +33,11 @@ window.YYC_SHARE={params,
   if(typeof window.YYC_SHARE_EXTRA==='function'){const x=window.YYC_SHARE_EXTRA()||{};for(const k in x)if(x[k])u.searchParams.set(k,x[k])}
   return u.toString()}};
 
-const css=`/* Dark map tiles follow the page theme (one filter on the tiles only, never on their container) */
+const css=`/* Higher-contrast light mode (dark values unchanged) */
+html:root{--bg:light-dark(#eef0e6,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#0c1a22,#e6eff2);--mute:light-dark(#3b4a52,#93a7b0);--line:light-dark(#b4bfb2,#23404c);--sea:light-dark(#a9d6e5,#123542);--accent:light-dark(#b00d67,#e0378f)}
+:root:not([data-theme=dark]) body :is(.tile,.g,li.item,.card,.wxw,.quick a,.safe,.rep,.box,.panel){box-shadow:0 1px 2px #0c1a2214,0 1px 0 #0c1a220a}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) body :is(.tile,.g,li.item,.card,.wxw,.quick a,.safe,.rep,.box,.panel){box-shadow:none}}
+/* Dark map tiles follow the page theme (one filter on the tiles only, never on their container) */
 :root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme]) .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
 :root[data-theme=light] .leaflet-tile{filter:none!important}

@@ -18,18 +18,32 @@
 .tp button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tp button .n{opacity:.65;margin-left:4px;font-weight:800}
 #q{flex:1 1 220px;max-width:360px;min-height:38px;font-size:15px}
-#news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
-#news li{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-#news li.hitc{box-shadow:0 0 0 2px #d6127e}
-#news .im{height:8px;background:var(--c)}
-#news .im.ph{height:150px;background-size:cover;background-position:center}
-#news .bd{padding:12px 14px 14px;display:grid;gap:6px;flex:1;align-content:start}
-#news .m{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-#news .hit{background:#d6127e;color:#fff;border-radius:999px;padding:1px 9px;font-weight:800;font-size:12px;text-transform:capitalize}
-#news a.t{font-weight:800;font-size:17px;color:inherit;text-decoration:none;line-height:1.3}
-#news a.t:hover{text-decoration:underline}
-#news .sd{font-size:14px;color:var(--mute)}
-#news .rd{margin-top:auto;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;text-transform:capitalize}
+.feat{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-auto-rows:auto;gap:14px}
+.feat:empty{display:none}
+.feat li{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border-top:5px solid var(--c)}
+.feat li:first-child{grid-row:span 2}
+.feat.eq{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.feat.eq li:first-child{grid-row:auto}.feat.eq li:first-child .im{height:110px}.feat.eq li:first-child a.t{font-size:21px}
+.feat li.hitc,#news li.hitc{box-shadow:0 0 0 2px #d6127e}
+.feat .im{background:var(--c) center/cover;height:110px}
+.feat li:first-child .im{height:300px}
+.feat .im.noimg{display:none}
+.feat .bd{padding:12px 16px 14px;display:grid;gap:6px;flex:1;align-content:start}
+.feat a.t{font-weight:800;font-size:19px;color:inherit;text-decoration:none;line-height:1.25}
+.feat li:first-child a.t{font-size:25px}
+.feat .sd{font-size:15px;color:var(--mute)}
+.feat li:not(:first-child) .sd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.more{font-size:13px;font-weight:800;color:var(--mute);text-transform:capitalize;margin:0 0 8px;letter-spacing:.02em}
+.more:empty{display:none}
+#news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+#news li{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;gap:10px;padding:8px;border-left:4px solid var(--c);align-items:flex-start}
+#news .im{flex:0 0 72px;height:72px;border-radius:8px;background:color-mix(in srgb,var(--c) 22%,var(--panel)) center/cover}
+#news .bd{display:grid;gap:3px;min-width:0}
+#news a.t{font-weight:700;font-size:14.5px;color:inherit;text-decoration:none;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.feat a.t:hover,#news a.t:hover{text-decoration:underline}
+.m{font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.hit{background:#d6127e;color:#fff;border-radius:999px;padding:1px 9px;font-weight:800;font-size:12px;text-transform:capitalize}
+.rd{margin-top:auto;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;text-transform:capitalize}
+@media(max-width:760px){.feat{grid-template-columns:1fr}.feat li:first-child{grid-row:auto}.feat li:first-child .im{height:190px}}
 </style>
 </head>
 <body>
@@ -44,6 +58,8 @@
 <main class="wrap">
  <p class="status" id="status">Loading City news…</p>
  <div class="tools"><div class="tp" id="topics"></div><input id="q" type="search" placeholder="Search headlines"></div>
+ <ol class="feat" id="feat" aria-label="Key stories"></ol>
+ <h2 class="more" id="moreh"></h2>
  <ol id="news"></ol>
  <p class="note">Source: <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener">City of Calgary newsroom</a>. Topics are sorted automatically from each headline and summary, so a few may land in the wrong group.</p>
 </main>
@@ -80,7 +96,13 @@ function render(){
  for(const b of $('topics').children)b.onclick=()=>{topic=b.dataset.t;render()};
  const shown=all.filter(n=>inT(n,topic)&&(!q||(n.title+' '+(n.desc||'')).toLowerCase().includes(q)));
  $('status').innerHTML=`<b>${shown.length}</b> recent releases`+(keys.length?`. Stories that mention <b>${esc(keys.map(tc).join('</b> or <b>'))}</b> are flagged and listed first.`:'. Enter your address to flag stories about your area.');
- $('news').innerHTML=shown.length?shown.map(n=>`<li class="${n.hit?'hitc':''}" style="--c:${n.tp[1]}"><div class="im${n.img?' ph':''}"${n.img?` style="background-image:url('${esc(n.img)}')"`:''}></div><div class="bd"><div class="m"><span class="pill">${esc(n.tp[0])}</span><span>${esc(fmt(n.date))}</span>${n.hit?'<span class="hit">Mentions your area</span>':''}</div><a class="t" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.desc?`<div class="sd">${esc(n.desc.length>260?n.desc.slice(0,260)+'…':n.desc)}</div>`:''}<a class="rd" href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join(''):'<li class="empty">No stories match.</li>';
+ const nf=shown.length>=6?3:shown.length>=3?2:0,top=shown.slice(0,nf),rest=shown.slice(nf);
+ const meta=n=>`<div class="m"><span class="pill">${esc(n.tp[0])}</span><span>${esc(fmt(n.date))}</span>${n.hit?'<span class="hit">Mentions your area</span>':''}</div>`;
+ const img=n=>n.img?` style="background-image:url('${esc(n.img)}')"`:'';
+ $('feat').className='feat'+(top[0]&&!top[0].img?' eq':'');
+ $('feat').innerHTML=top.map(n=>`<li class="${n.hit?'hitc':''}" style="--c:${n.tp[1]}"><div class="im${n.img?'':' noimg'}"${img(n)}></div><div class="bd">${meta(n)}<a class="t" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>${n.desc?`<div class="sd">${esc(n.desc.length>320?n.desc.slice(0,320)+'…':n.desc)}</div>`:''}<a class="rd" href="${esc(n.link)}" target="_blank" rel="noopener">Read the release</a></div></li>`).join('');
+ $('moreh').textContent=nf&&rest.length?'More stories':'';
+ $('news').innerHTML=rest.length?rest.map(n=>`<li class="${n.hit?'hitc':''}" style="--c:${n.tp[1]}"><div class="im"${img(n)}></div><div class="bd">${meta(n)}<a class="t" href="${esc(n.link)}" target="_blank" rel="noopener" title="${esc(n.desc||n.title)}">${esc(n.title)}</a></div></li>`).join(''):(shown.length?'':'<li class="empty">No stories match.</li>');
 }
 $('q').oninput=render;
 
