@@ -289,7 +289,7 @@ async function run(){
 }
 
 const GROUPS=[['Getting Around',['traffic','detour','roadproj']],['Development',['notice','dp','landuse','bp']],['Utilities And 311',['water','311']]];
-const PRESETS=[['Everything',()=>true],['Commute',k=>GROUPS[0][1].includes(k)],['Neighbourhood Change',k=>GROUPS[1][1].includes(k)],['Hide 311',k=>k!=='311']];
+const PRESETS=[['Everything',()=>true],['Commute',k=>GROUPS[0][1].includes(k)],['Neighborhood Changes',k=>GROUPS[1][1].includes(k)],['Hide 311',k=>k!=='311']];
 const byKey=k=>SOURCES.find(s=>s.key===k);
 function setAll(f){for(const s of SOURCES)state.enabled[s.key]=!!f(s.key);save();renderCats();render()}
 function renderCats(){

@@ -53,6 +53,24 @@ header{padding-inline:24px}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .cat .n{font-weight:800}
 .cat.err .n{color:var(--accent)}
+.grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:12px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 6px}
+.g .gh{display:flex;align-items:center;gap:8px;padding:2px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.g .gh b{flex:1;font-size:14px}
+.g .gh .tot{font-size:13px;color:var(--mute);font-weight:700}
+.g .gh button{font-size:12px;padding:3px 9px;min-height:0;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);text-transform:capitalize}
+.row{display:flex;align-items:center;gap:8px;width:100%;padding:6px 4px;border:0;background:transparent;font-size:14px;color:inherit;text-align:left;border-radius:8px;min-height:36px;cursor:pointer}
+.row:hover{background:rgba(127,127,127,.08)}
+.row .box{width:18px;height:18px;border-radius:5px;border:2px solid var(--c);display:grid;place-items:center;flex:none}
+.row[aria-pressed=true] .box{background:var(--c)}
+.row[aria-pressed=true] .box::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.row .lb{flex:1}
+.row[aria-pressed=false] .lb{opacity:.55}
+.row .n{font-weight:800;font-variant-numeric:tabular-nums}
+.row.err .n{color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:13px;align-items:center;color:var(--mute)}
+.presets button{font-size:13px;padding:4px 11px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.presets button[aria-pressed=true]{border-color:var(--accent);color:var(--ink)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
 .bar select{min-height:38px;font-size:14px}
 #q{flex:1 1 160px;min-height:38px;font-size:15px}
@@ -84,7 +102,7 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 .sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
 .sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
 /* Title Case for headings, titles, tabs, labels and buttons */
-h1,h2,h3,nav.tabs a,.f,button,.cat,.meta .k,.quick a b,.links a,.dt summary,.dt dt,.bar select,#sort{text-transform:capitalize}
+h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a b,.links a,.dt summary,.dt dt,.bar select,#sort{text-transform:capitalize}
 #radv{text-transform:none}
 </style>
 </head>
@@ -105,7 +123,8 @@ h1,h2,h3,nav.tabs a,.f,button,.cat,.meta .k,.quick a b,.links a,.dt summary,.dt 
   <div><div id="map" role="region" aria-label="Map of community impacts"></div></div>
   <div>
     <p class="status" id="status">Enter an address to begin. You can also click anywhere on the map.</p>
-    <div class="cats" id="cats"></div>
+    <div class="presets" id="presets"></div>
+    <div class="grp" id="cats"></div>
     <div class="bar">
       <input id="q" type="search" placeholder="Filter these results">
       <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="dist">Closest first</option></select>
@@ -266,9 +285,20 @@ async function run(){
  renderNews();
 }
 
+const GROUPS=[['Getting Around',['traffic','detour','roadproj']],['Development',['notice','dp','landuse','bp']],['Utilities And 311',['water','311']]];
+const PRESETS=[['Everything',()=>true],['Commute',k=>GROUPS[0][1].includes(k)],['Neighborhood Changes',k=>GROUPS[1][1].includes(k)],['Hide 311',k=>k!=='311']];
+const byKey=k=>SOURCES.find(s=>s.key===k);
+function setAll(f){for(const s of SOURCES)state.enabled[s.key]=!!f(s.key);save();renderCats();render()}
 function renderCats(){
- $('cats').innerHTML=SOURCES.map(s=>`<button type="button" class="cat${state.errors[s.key]?' err':''}" data-k="${s.key}" aria-pressed="${!!state.enabled[s.key]}" title="${state.errors[s.key]?'Error: '+esc(state.errors[s.key]):'Show or hide'}"><span class="dot" style="background:${s.color}"></span>${s.label} <span class="n">${state.errors[s.key]?'!':(state.counts[s.key]??'')}</span></button>`).join('');
- for(const b of $('cats').children)b.onclick=()=>{const k=b.dataset.k;state.enabled[k]=!state.enabled[k];save();renderCats();render()};
+ const cnt=k=>state.errors[k]?'!':(state.counts[k]??'');
+ $('presets').innerHTML='Quick Views:'+PRESETS.map(([n,f],i)=>`<button type="button" data-p="${i}" aria-pressed="${SOURCES.every(s=>!!state.enabled[s.key]===!!f(s.key))}">${n}</button>`).join('');
+ for(const b of $('presets').querySelectorAll('button'))b.onclick=()=>setAll(PRESETS[b.dataset.p][1]);
+ $('cats').innerHTML=GROUPS.map(([g,keys],gi)=>{const on=keys.filter(k=>state.enabled[k]).length;
+  const tot=keys.reduce((a,k)=>a+(state.enabled[k]&&typeof state.counts[k]==='number'?state.counts[k]:0),0);
+  return `<section class="g"><div class="gh"><b>${g}</b><span class="tot">${tot}</span><button type="button" data-g="${gi}">${on===keys.length?'None':'All'}</button></div>`+
+  keys.map(k=>{const s=byKey(k);return `<button type="button" class="row${state.errors[k]?' err':''}" style="--c:${s.color}" data-k="${k}" aria-pressed="${!!state.enabled[k]}" title="${state.errors[k]?'Error: '+esc(state.errors[k]):'Show or hide'}"><span class="box"></span><span class="lb">${s.label}</span><span class="n">${cnt(k)}</span></button>`}).join('')+'</section>'}).join('');
+ for(const b of $('cats').querySelectorAll('.row'))b.onclick=()=>{const k=b.dataset.k;state.enabled[k]=!state.enabled[k];save();renderCats();render()};
+ for(const b of $('cats').querySelectorAll('.gh button'))b.onclick=()=>{const keys=GROUPS[b.dataset.g][1];const all=keys.every(k=>state.enabled[k]);for(const k of keys)state.enabled[k]=!all;save();renderCats();render()};
 }
 
 function render(){
