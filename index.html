@@ -206,8 +206,9 @@ async function run(){
   if(s.active)where.push(`(${s.active} >= '${now}' OR ${s.active} IS NULL)`);
   const p={$limit:s.limit||(s.clientGeo?3000:500)};if(where.length)p.$where=where.join(' AND ');if(s.date)p.$order=s.date+' DESC';
   try{
-   const res=await fetch(SODA+s.id+'.json?'+new URLSearchParams(p));
-   if(!res.ok)throw new Error('HTTP '+res.status);
+   const url=SODA+s.id+'.json?'+new URLSearchParams(p);
+   let res;for(let a=0;a<3;a++){try{res=await fetch(url);if(res.ok)break}catch(e){res=null}if(id!==runId)return;await new Promise(z=>setTimeout(z,1200*(a+1)))}
+   if(!res||!res.ok)throw new Error(res?'HTTP '+res.status:'network error');
    const rows=await res.json();if(id!==runId)return;
    let n=0;
    for(const row of rows){const pt=ptOf(row);if(!pt)continue;const d=dist(state.center,pt);if(d>r)continue;
