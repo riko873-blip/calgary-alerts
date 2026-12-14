@@ -112,7 +112,8 @@ function mobileMenu(nav){
  b.onclick=()=>{const o=nav.classList.toggle('open');b.setAttribute('aria-expanded',String(o))};
  document.addEventListener('click',e=>{if(nav.classList.contains('open')&&!nav.contains(e.target)){nav.classList.remove('open');b.setAttribute('aria-expanded','false')}});
  nav.prepend(b)}
-function toast(t){const d=document.createElement('div');d.className='sitetoast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+function toast(t){const d=document.createElement('div');d.className='sitetoast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>30?4500:2200)}
 document.addEventListener('DOMContentLoaded',()=>{
  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  const nav=document.querySelector('nav.tabs');if(!nav)return;
@@ -127,5 +128,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{await navigator.clipboard.writeText(url);toast('Link copied')}
   catch(e){history.replaceState(null,'',url);toast('Link is in the address bar. Copy it from there.')}};
  box.append(share,mode);drawMode();
+ // Install as an app (Chrome, Edge, Android) or a hint for iPhone/iPad Safari
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(!standalone){
+  const inst=document.createElement('button');inst.type='button';inst.hidden=true;inst.setAttribute('aria-label','Install app');
+  inst.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="tx">Install App</span>';
+  box.prepend(inst);let ev=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;inst.hidden=false});
+  window.addEventListener('appinstalled',()=>{inst.hidden=true;toast('Installed')});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios)inst.hidden=false;
+  inst.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice.catch(()=>{});ev=null;inst.hidden=true}
+   else if(ios)toast('Tap Share, then “Add to Home Screen”')};
+ }
 });
 })();
