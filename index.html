@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calgary nearby alerts</title>
+<title>Community Impacts · Calgary</title>
+<script src="default.js"></script>
 <meta name="description" content="Enter a Calgary address and a radius to see City of Calgary traffic incidents, construction, detours, development applications, water main breaks, 311 requests and City news near it, each linked to its source.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -85,7 +86,7 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 </head>
 <body>
 <header><div class="wrap">
-  <nav class="tabs"><a href="./" aria-current="page">Nearby alerts</a><a href="property.html">Property tax</a></nav>
+  <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="property.html">Property tax</a><a href="realestate.html">Real estate</a></nav>
   <h1>What's happening near you in Calgary</h1>
   <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, 311 requests and City news. Every item links to its source.</p>
   <form id="f">
@@ -97,7 +98,7 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 </div></header>
 
 <main class="wrap">
-  <div><div id="map" role="region" aria-label="Map of nearby alerts"></div></div>
+  <div><div id="map" role="region" aria-label="Map of community impacts"></div></div>
   <div>
     <p class="status" id="status">Enter an address to begin. You can also click anywhere on the map.</p>
     <div class="cats" id="cats"></div>

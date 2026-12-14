@@ -38,8 +38,11 @@ dialog.ip::backdrop{background:#0008}
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const d=document.createElement('dialog');d.className='ip';d.setAttribute('aria-labelledby','ipT');
-const isProp=/\/property(\.html)?\/?$/i.test(location.pathname);
-const body=isProp?`<p class="lead">Everything on this page comes live from the City of Calgary's public assessment data when you look up an address.</p>
+const isProp=/\/property(\.html)?\/?$/i.test(location.pathname),isRE=/\/realestate(\.html)?\/?$/i.test(location.pathname);
+const RE=[['Listings and recent sales','Listing and sale prices come from the realtors’ MLS system, which isn’t free public data, so this site can’t show them directly. The buttons open REALTOR.ca (for sale and for rent) zoomed to your area, HonestDoor for past sale prices, and CREB for monthly market statistics.'],['Area values','The median and range of City-assessed values for properties of the chosen type in your area, and the median change from last year’s assessment. Assessments estimate market value as of July 1 of the previous year, so they’re a guide, not sale prices.'],['Nearby properties','Every assessed property in the area with its value, change from last year and year built. Click a column to sort, or a row to zoom the map to it. Your own property is highlighted when the address matches a lot.'],['Map shading','Lots are shaded from green (lower value) to red (higher value) within the type you’ve picked.']];
+const body=isRE?`<p class="lead">Values on this page come live from the City of Calgary's public assessment data. Listings open on the realtor and market sites.</p>
+<h3>What each section shows</h3>
+${RE.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${e(n)}</b><p>${e(w)}</p></div></div>`).join('')}`:isProp?`<p class="lead">Everything on this page comes live from the City of Calgary's public assessment data when you look up an address.</p>
 <h3>What each section shows</h3>
 ${PROP.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${e(n)}</b><p>${e(w)}</p></div></div>`).join('')}
 <h3>Official City tools</h3><p style="font-size:14px;margin:0">myTax shows your official assessment and tax notice. Assessment Search lets you compare properties. The payment and TIPP links explain how and when to pay.</p>`
@@ -47,7 +50,7 @@ ${PROP.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${
 <h3>Notice types</h3>
 ${TYPES.map(([c,n,w,s,l])=>`<div class="t"><i style="background:${c}"></i><div><b>${e(n)}</b><p>${e(w)}</p><p class="m"><strong>Source:</strong> ${e(s)}</p><p class="m"><strong>Links and Details:</strong> ${e(l)}</p></div></div>`).join('')}
 <h3>Outages and service changes</h3><p style="font-size:14px;margin:0">ENMAX power outages, Calgary Transit service changes and gas outages don’t publish location data this site can read, so they’re offered as quick links to the official pages.</p>`;
-d.innerHTML=`<div class="hd"><h2 id="ipT">${isProp?'About the property tax page':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
+d.innerHTML=`<div class="hd"><h2 id="ipT">${isRE?'About the real estate page':isProp?'About the property tax page':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
 <p class="lead">Not an official City of Calgary product. Address lookup uses OpenStreetMap (Nominatim).</p></div>`;
 const b=document.createElement('button');b.className='ib';b.type='button';b.textContent='i';b.setAttribute('aria-label','About the notice types and data');b.title='About the notice types and data';
 document.body.append(b,d);
