@@ -98,11 +98,12 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink
 select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
 /* Title Case for headings, titles, tabs, labels and buttons */
 h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
+.links a[target=_blank] b::after{content:" ↗";font-size:.85em;color:var(--accent)}
 </style>
 </head>
 <body>
 <header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html" aria-current="page">Local Property Assessments</a></nav>
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html" aria-current="page">Local Property Assessments</a></nav>
  <h1>Local Property Assessments</h1>
  <p class="lede">See what properties around any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p>
  <form id="f">

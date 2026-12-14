@@ -34,9 +34,10 @@ main{padding:16px 24px 40px}
 .card h3{font-size:16px;margin:14px 0 6px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,transparent);color:var(--c,var(--accent))}
-.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.links a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none;font-size:14px;font-weight:700;background:var(--bg)}
-.links a:hover{border-color:var(--accent)}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
+.links a{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:14px;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.links a::after{content:"↗";font-size:12px;text-decoration:none;display:inline-block}
+.links a:hover{text-decoration-thickness:2px}
 .empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
 footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
 .leaflet-container{font:inherit;background:var(--sea)}

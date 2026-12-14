@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community Profile · Calgary</title>
+<script src="default.js"></script>
+<script src="site.js"></script>
+<script src="autocomplete.js"></script>
+<script src="yyc.js"></script>
+<meta name="description" content="A profile of the Calgary community around any address: boundary, population, age, housing and social disorder trends compared with the city.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="base.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;align-items:start}
+@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
+#map{height:420px;border-radius:14px;border:1px solid var(--line)}
+.side{position:sticky;top:12px;display:grid;gap:12px}
+.cards{display:grid;gap:16px}
+.hero h2{font-size:30px;margin:0;text-transform:capitalize}
+.hero .sub{color:var(--mute);margin:2px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.fig .l{font-size:13px;color:var(--mute);display:block;text-transform:capitalize}
+.fig .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig .d{display:block;font-size:13px;color:var(--mute)}
+.hi{color:#c0392b}.lo{color:#1b7f5a}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
+.chart i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;position:relative;opacity:.85}
+.chart i:hover{opacity:1}
+.chart i.city{background:none;border-top:2px dashed var(--mute);border-radius:0;position:absolute;left:0;right:0;opacity:1}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.rows{display:grid;gap:5px}
+.br{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.br .t{height:14px;background:var(--sea);border-radius:4px;position:relative;overflow:hidden}
+.br .t b{position:absolute;inset:0 auto 0 0;background:var(--c,var(--accent));border-radius:4px}
+.br .t s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);text-decoration:none}
+.br .n{text-align:right;font-variant-numeric:tabular-nums}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin-right:5px}
+.leg i.c{background:none;border-left:2px solid var(--ink);width:2px;border-radius:0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html" aria-current="page">Community Profile</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <h1>Community Profile</h1>
+ <p class="lede">The community around any Calgary address: its boundary, people, housing and social disorder trends, compared with Calgary as a whole.</p>
+ <form id="f">
+  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 21 Avenue NW" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+ </form>
+</div></header>
+<main class="wrap">
+ <p class="status" id="status">Enter an address to see its community.</p>
+ <div class="lay">
+  <div class="side"><div id="map" role="region" aria-label="Community boundary map"></div><div class="card" id="links" hidden></div></div>
+  <div class="cards" id="out"></div>
+ </div>
+</main>
+<footer class="wrap">Data: City of Calgary Open Data (Community District Boundaries, Historical Community Populations, Civic Census by Community, Age and Gender, Civic Census by Community and Dwelling Structure, Social Disorder Statistics). The last civic census was in 2019. Map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const {$,esc}=YYC;
+const tc=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
+const nf=n=>isFinite(n)?Math.round(n).toLocaleString():'–';
+const pct=n=>isFinite(n)?(n*100).toFixed(0)+'%':'–';
+const map=L.map('map').setView([51.045,-114.065],10);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+let runId=0;
+const ym=d=>d.toISOString().slice(0,7);
+async function go(p){
+ const id=++runId;$('status').textContent='Finding the community…';$('out').innerHTML='';layer.clearLayers();$('links').hidden=true;
+ L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);
+ let c;try{c=(await YYC.soda('surr-xmvs',{$where:`intersects(multipolygon, 'POINT (${p.lon} ${p.lat})')`,$limit:1}))[0]}catch(e){}
+ if(id!==runId)return;
+ if(!c){$('status').textContent='No Calgary community was found at that location.';return}
+ const code=c.comm_code,name=tc(c.name);
+ if(c.multipolygon){const g=L.geoJSON(c.multipolygon,{style:{color:'#d6127e',weight:2,fillOpacity:.1}}).addTo(layer);map.fitBounds(g.getBounds(),{padding:[10,10]})}
+ $('status').innerHTML=`<b>${esc(p.label)}</b> is in <b>${esc(name)}</b>.`;
+ $('links').hidden=false;$('links').innerHTML=`<h2>Links</h2><div class="links" style="margin:0;flex-direction:column;gap:8px">
+  <a href="https://www.google.com/search?q=${encodeURIComponent(name+' community association Calgary')}" target="_blank" rel="noopener">${esc(name)} Community Association</a>
+  <a href="https://www.calgary.ca/communities/profiles.html" target="_blank" rel="noopener">City Community Profiles</a>
+  <a href="https://www.calgary.ca/cps/statistics/calgary-police-statistical-reports.html" target="_blank" rel="noopener">Calgary Police Statistics</a></div>`;
+ // ---- people and housing ----
+ const pop=YYC.soda('jtpc-xgsh',{comm_code:code,$order:'census_year DESC',$limit:30}).catch(()=>[]);
+ const cityPop=YYC.soda('jtpc-xgsh',{$select:'census_year,sum(population) as p,sum(occupied_dwellings) as d',$group:'census_year',$order:'census_year DESC',$limit:3}).catch(()=>[]);
+ const age=YYC.soda('vsk6-ghca',{code,$order:'year DESC',$limit:40}).catch(()=>[]);
+ const dw=YYC.soda('set9-futw',{code,$order:'census_year DESC',$limit:60}).catch(()=>[]);
+ // ---- social disorder (calls for service about disorder), last 24 months ----
+ const fid=YYC.soda('kxmf-bzkv',{$select:'_feature_id',comm_code:code,$limit:1}).then(r=>r[0]?._feature_id).catch(()=>null);
+ const since=ym(new Date(new Date().getFullYear(),new Date().getMonth()-24,1));
+ const [P,CP,A,D,F]=await Promise.all([pop,cityPop,age,dw,fid]);if(id!==runId)return;
+ const dis=F!=null?YYC.soda('4evm-wx9a',{$select:'year_month,count(*) as n',$where:`:@computed_region_kxmf_bzkv=${F} AND year_month>='${since}'`,$group:'year_month',$order:'year_month',$limit:100}).catch(()=>null):Promise.resolve(null);
+ const disCat=F!=null?YYC.soda('4evm-wx9a',{$select:'category_level_1,count(*) as n',$where:`:@computed_region_kxmf_bzkv=${F} AND year_month>='${ym(new Date(new Date().getFullYear()-1,new Date().getMonth(),1))}'`,$group:'category_level_1',$order:'n DESC',$limit:10}).catch(()=>null):Promise.resolve(null);
+ const disCity=YYC.soda('4evm-wx9a',{$select:'year_month,count(*) as n',$where:`year_month>='${since}'`,$group:'year_month',$order:'year_month',$limit:100}).catch(()=>null);
+ const p0=P[0],p1=P.find(x=>+x.census_year<=+(p0?.census_year)-5);const cp0=CP[0];
+ const ppu=+p0?.persons_per_unit,cppu=cp0?+cp0.p/+cp0.d:NaN;
+ // age
+ const ay=A[0]?.year,ages=A.filter(a=>a.year===ay).map(a=>({r:a.age_range,n:(+a.males||0)+(+a.females||0)+(+a.other||0)}));
+ const ord=r=>parseInt(r)||0;ages.sort((a,b)=>ord(a.r)-ord(b.r));const at=ages.reduce((s,a)=>s+a.n,0);
+ const cityAge=ay?await YYC.soda('vsk6-ghca',{$select:'age_range,sum(males) as m,sum(females) as f',year:ay,$group:'age_range',$limit:40}).catch(()=>[]):[];
+ const cat=cityAge.reduce((s,a)=>s+(+a.m||0)+(+a.f||0),0);const cityShare=r=>{const x=cityAge.find(a=>a.age_range===r);return x&&cat?((+x.m||0)+(+x.f||0))/cat:NaN};
+ const kids=ages.filter(a=>ord(a.r)<15).reduce((s,a)=>s+a.n,0)/at,seniors=ages.filter(a=>ord(a.r)>=65).reduce((s,a)=>s+a.n,0)/at;
+ // dwellings
+ const dy=D[0]?.census_year,dws=D.filter(d=>d.census_year===dy);
+ const occ=dws.reduce((s,d)=>s+(+d.ocpd_dwelling_cnt||0),0),own=dws.reduce((s,d)=>s+(+d.ocpd_ownership_cnt||0),0);
+ const byType={};for(const d of dws){const t=d.dwelling_type_description||d.dwelling_type;byType[t]=(byType[t]||0)+(+d.dwelling_cnt||0)}
+ const types=Object.entries(byType).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);const tt=types.reduce((s,x)=>s+x[1],0);
+ let html=`<section class="card hero"><h2>${esc(name)}</h2><p class="sub">${esc([c.class&&tc(c.class),c.sector&&tc(c.sector)+' sector',c.comm_structure&&tc(c.comm_structure)].filter(Boolean).join(' · '))}</p>
+  <div class="figs">
+   <div class="fig"><span class="l">Population (${esc(p0?.census_year||'')})</span><span class="v">${nf(+p0?.population)}</span>${p1?`<span class="d">${+p0.population>=+p1.population?'Up':'Down'} ${Math.abs((+p0.population/+p1.population-1)*100).toFixed(0)}% since ${esc(p1.census_year)}</span>`:''}</div>
+   <div class="fig"><span class="l">Occupied homes</span><span class="v">${nf(+p0?.occupied_dwellings)}</span></div>
+   <div class="fig"><span class="l">People per home</span><span class="v">${isFinite(ppu)?ppu.toFixed(2):'–'}</span>${isFinite(cppu)?`<span class="d">Calgary: ${cppu.toFixed(2)}</span>`:''}</div>
+   ${occ?`<div class="fig"><span class="l">Owner-occupied</span><span class="v">${pct(own/occ)}</span><span class="d">of occupied homes (${esc(dy)})</span></div>`:''}
+   ${at?`<div class="fig"><span class="l">Children under 15</span><span class="v">${pct(kids)}</span></div><div class="fig"><span class="l">Seniors 65+</span><span class="v">${pct(seniors)}</span></div>`:''}
+  </div><p class="note">From the City's civic census. The last one was in ${esc(p0?.census_year||'2019')}; there's no newer community-level count.</p></section>`;
+ html+=`<section class="card" id="dis"><h2>Social Disorder Trend</h2><p class="note" style="margin:0">Loading…</p></section>`;
+ if(at)html+=`<section class="card"><h2>Age (${esc(ay)})</h2><div class="rows">${ages.map(a=>{const s=a.n/at,cs=cityShare(a.r),mx=.25;return `<div class="br"><span>${esc(a.r)}</span><span class="t"><b style="width:${Math.min(100,s/mx*100)}%"></b>${isFinite(cs)?`<s style="left:${Math.min(100,cs/mx*100)}%"></s>`:''}</span><span class="n">${pct(s)}</span></div>`}).join('')}</div><div class="leg"><span><i></i>${esc(name)}</span><span><i class="c"></i>Calgary</span></div></section>`;
+ if(tt)html+=`<section class="card"><h2>Housing Types (${esc(dy)})</h2><div class="rows">${types.slice(0,8).map(([t,n])=>`<div class="br" style="grid-template-columns:14em minmax(0,1fr) 4.5em;--c:#1b7f5a"><span>${esc(t)}</span><span class="t"><b style="width:${n/tt*100}%"></b></span><span class="n">${pct(n/tt)}</span></div>`).join('')}</div></section>`;
+ $('out').innerHTML=html;
+ const [DI,DC,DCI]=await Promise.all([dis,disCat,disCity]);if(id!==runId)return;
+ const el=$('dis');
+ if(!DI){el.innerHTML='<h2>Social Disorder Trend</h2><p class="note">Social disorder data couldn\'t load for this community.</p>';return}
+ const months=[];{const d=new Date(since+'-01T00:00');for(let i=0;i<24;i++){months.push(ym(new Date(d.getFullYear(),d.getMonth()+i,1)))}}
+ const val=Object.fromEntries(DI.map(r=>[r.year_month,+r.n]));const cval=Object.fromEntries((DCI||[]).map(r=>[r.year_month,+r.n]));
+ const last=months.filter(m=>m in val||m in cval);const shown=months.slice(0,Math.max(...last.map(m=>months.indexOf(m)))+1);
+ const series=shown.map(m=>val[m]||0);const mx=Math.max(1,...series);
+ const sum12=series.slice(-12).reduce((a,b)=>a+b,0),prev12=series.slice(-24,-12).reduce((a,b)=>a+b,0);
+ const cityPop0=+cp0?.p,pop0=+p0?.population;const c12=shown.slice(-12).reduce((s,m)=>s+(cval[m]||0),0);
+ const rate=pop0?sum12/pop0*1000:NaN,crate=cityPop0?c12/cityPop0*1000:NaN;
+ el.innerHTML=`<h2>Social Disorder Trend</h2>
+  <div class="figs" style="margin-top:0"><div class="fig"><span class="l">Last 12 months</span><span class="v">${nf(sum12)}</span>${prev12?`<span class="d ${sum12>prev12?'hi':'lo'}">${sum12>prev12?'Up':'Down'} ${Math.abs((sum12/prev12-1)*100).toFixed(0)}% from the year before</span>`:''}</div>
+  ${isFinite(rate)?`<div class="fig"><span class="l">Per 1,000 residents</span><span class="v ${isFinite(crate)?(rate>crate?'hi':'lo'):''}">${rate.toFixed(0)}</span>${isFinite(crate)?`<span class="d">Calgary: ${crate.toFixed(0)}</span>`:''}</div>`:''}</div>
+  <div class="chart" aria-label="Monthly social disorder calls">${series.map((n,i)=>`<i style="height:${n/mx*100}%" title="${shown[i]}: ${n}"></i>`).join('')}</div>
+  <div class="axis"><span>${esc(shown[0]||'')}</span><span>${esc(shown[shown.length-1]||'')}</span></div>
+  ${DC&&DC.length?`<h3>Most Common (Last 12 Months)</h3><div class="rows">${DC.slice(0,6).map(r=>`<div class="br" style="grid-template-columns:12em minmax(0,1fr) 4.5em;--c:#7b2cbf"><span>${esc(tc(r.category_level_1))}</span><span class="t"><b style="width:${+r.n/+DC[0].n*100}%"></b></span><span class="n">${nf(+r.n)}</span></div>`).join('')}</div>`:''}
+  <p class="note">Social disorder means calls to police about things like disturbances, suspicious people, drug or alcohol activity and public safety concerns. It is not reported crime. Per-resident rates use the ${esc(p0?.census_year||'2019')} census population, and communities with downtown, shopping or transit hubs draw more calls than their population suggests. Calgary Police publish crime statistics separately (see Links).</p>`;
+}
+YYC.form(go);
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>
