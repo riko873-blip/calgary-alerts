@@ -63,6 +63,7 @@ h2{font-size:22px;margin:0 0 8px}
 .quick a b{display:block;font-size:15px}
 footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
 .leaflet-container{font:inherit;background:var(--sea)}
+.night{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .home{width:22px;height:22px;border-radius:50%;background:#13242e;border:4px solid #fff;box-shadow:0 0 0 2px #d6127e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -107,7 +108,7 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
     </section>
   </div>
 </main>
-<footer class="wrap">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap, © CARTO. Not an official City of Calgary product.</footer>
+<footer class="wrap">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -159,7 +160,7 @@ const floatTs=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().s
 // Map
 const map=L.map('map',{zoomControl:true}).setView([51.045,-114.065],11);
 const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light';
-L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`,{maxZoom:19,attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark?'night':'',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const layer=L.layerGroup().addTo(map);let ring,home;const markers={};
 map.on('click',e=>{setCenter([e.latlng.lat,e.latlng.lng],'Map point '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4));reverse(e.latlng.lat,e.latlng.lng);run()});
