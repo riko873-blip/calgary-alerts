@@ -129,6 +129,8 @@ const titleCase=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpper
 const dmap=n=>'https://dmap.calgary.ca/?p='+encodeURIComponent(n);
 // DMap only lists applications that are still active; finished, new or cancelled ones show "Application not found".
 const onDmap=s=>/circulation|review|advertis|pending decision|pending appeal|^hold|submitted|received/i.test(s||'')&&!/cancel|refus|released|complet|closed|expired|revoked|withdrawn|approved|inactive/i.test(s||'');
+const BT={A:'Full circular',B:'Split',C:'Corrosion',D:'Fitting',E:'Joint',F:'Diagonal crack',G:'Hole',S:'Saddle'};
+const breakType=c=>(c||'').toUpperCase().replace(/[^A-Z]/g,'').split('').map(x=>BT[x]).filter(Boolean).join(', ');
 const d8=v=>{const d=v&&new Date(v);return d&&!isNaN(d)?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):''};
 const gmaps=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
 const ptOf=r=>{const c=r.point?.coordinates||r.multipoint?.coordinates?.[0];if(c)return[+c[1],+c[0]];const la=parseFloat(r.latitude),lo=parseFloat(r.longitude);return isFinite(la)&&isFinite(lo)?[la,lo]:null};
@@ -158,7 +160,9 @@ const SOURCES=[
    details:[['Permit',r.permitnum],['Status',r.statuscurrent],['Applied',d8(r.applieddate)],['Issued',d8(r.issueddate)],['Completed',d8(r.completeddate)],['Type',r.permittype],['Work',[r.workclassgroup,r.workclass].filter(Boolean).join(' · ')],['Est. cost',money(r.estprojectcost)],['Housing units',+r.housingunits?r.housingunits:''],['Floor area',+r.totalsqft?Math.round(+r.totalsqft).toLocaleString()+' sq ft':''],['Applicant',r.applicantname],['Contractor',r.contractorname],['Community',titleCase(r.communityname)]],
    links:[]})},
  {key:'water',label:'Water main breaks',color:'#0a84c6',id:'dpcu-jr23',date:'break_date',minDays:365,
-  row:r=>({title:'Water main break',sub:[r.status&&titleCase(r.status),'Shown for the past year: this dataset updates slowly'].filter(Boolean).join(' · '),links:[['Water service info','https://www.calgary.ca/water.html']]})},
+  row:r=>({title:'Water main break'+(breakType(r.break_type)?': '+breakType(r.break_type).toLowerCase():''),sub:'Shown for the past year: the City updates this record weekly, often months behind',
+   details:[['Break date',d8(r.break_date)],['Type of break',breakType(r.break_type)&&`${breakType(r.break_type)} (code ${r.break_type})`],['Pipe',r.status==='ACTIVE'?'Still in service':r.status==='RETIRED'?'Since retired':r.status]],
+   links:[['Current water outages map','https://www.calgary.ca/wateroutages']]})},
  {key:'311',label:'311 requests',color:'#6b7b83',id:'iahh-g8bj',date:'requested_date',off:true,limit:400,
   row:r=>({title:r.service_name,sub:[r.address?titleCase(r.address):r.location_type==='Community Centrepoint'?'Location shown is the community centre point, not the exact spot':'',r.status_description,r.agency_responsible].filter(Boolean).join(' · '),
    details:[['Request #',r.service_request_id],['Status',r.status_description],['Requested',d8(r.requested_date)],['Last updated',d8(r.updated_date)],['Closed',d8(r.closed_date)],['Handled by',r.agency_responsible],['Reported via',r.source],['Community',titleCase(r.comm_name)],['Location',r.address?titleCase(r.address):r.location_type]],
