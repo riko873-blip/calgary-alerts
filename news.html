@@ -6,7 +6,6 @@
 <title>City News · Calgary</title>
 <script src="default.js"></script>
 <script src="site.js"></script>
-<script src="autocomplete.js"></script>
 <script src="yyc.js"></script>
 <meta name="description" content="Latest City of Calgary news releases, sorted by topic, with stories that mention your community flagged.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -50,10 +49,7 @@
 <header><div class="wrap">
  <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html" aria-current="page">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
  <h1>City News</h1>
- <p class="lede">The latest City of Calgary news releases, sorted by topic. Enter your address and stories that mention your community or street are flagged and listed first.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary (optional)</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search"><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
- </form>
+ <p class="lede">The latest City of Calgary news releases, sorted by topic. Stories that mention your community or street (from the address you use on the other tabs) are flagged and listed first.</p>
 </div></header>
 <main class="wrap">
  <p class="status" id="status">Loading City news…</p>
@@ -95,7 +91,7 @@ function render(){
  $('topics').innerHTML=names.map(t=>`<button type="button" aria-pressed="${t===topic}" data-t="${esc(t)}">${esc(t)}<span class="n">${all.filter(n=>inT(n,t)).length}</span></button>`).join('');
  for(const b of $('topics').children)b.onclick=()=>{topic=b.dataset.t;render()};
  const shown=all.filter(n=>inT(n,topic)&&(!q||(n.title+' '+(n.desc||'')).toLowerCase().includes(q)));
- $('status').innerHTML=`<b>${shown.length}</b> recent releases`+(keys.length?`. Stories that mention <b>${esc(keys.map(tc).join('</b> or <b>'))}</b> are flagged and listed first.`:'. Enter your address to flag stories about your area.');
+ $('status').innerHTML=`<b>${shown.length}</b> recent releases`+(keys.length?`. Stories that mention <b>${esc(keys.map(tc).join('</b> or <b>'))}</b> are flagged and listed first.`:'.');
  const nf=shown.length>=6?3:shown.length>=3?2:0,top=shown.slice(0,nf),rest=shown.slice(nf);
  const meta=n=>`<div class="m"><span class="pill">${esc(n.tp[0])}</span><span>${esc(fmt(n.date))}</span>${n.hit?'<span class="hit">Mentions your area</span>':''}</div>`;
  const img=n=>n.img?` style="background-image:url('${esc(n.img)}')"`:'';
@@ -115,7 +111,10 @@ async function go(p){
  keys=[comm.toLowerCase(),street].filter(k=>k&&k.length>3);
  render()}
 
-(async()=>{news=await load();render();YYC.form(go)})();
+(async()=>{news=await load();render();
+ window.YYC_SHARE&&YYC_SHARE.apply();
+ let a='';try{a=new URLSearchParams(location.search).get('addr')||localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr}catch(x){}
+ if(a){try{const p=await YYC.locate(a);if(p)go(p)}catch(x){}}})();
 }
 </script>
 <script src="info.js"></script>
