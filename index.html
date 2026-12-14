@@ -17,13 +17,13 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 header{background:var(--sea);padding:18px 20px 16px}
-.wrap{max-width:1280px;margin:0 auto}
+.wrap{max-width:2200px;margin:0 auto}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
 .lede{margin:0 0 14px;color:var(--mute);max-width:70ch}
 form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
 input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-#addr{width:min(440px,100%)}
+#addr{width:100%}
 .grow{flex:1 1 300px}
 button{cursor:pointer;font-weight:600}
 button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
@@ -31,9 +31,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .rad{display:flex;align-items:center;gap:8px}
 #radius{padding:0;width:160px;accent-color:var(--accent);border:0;background:none}
 #radv{font-weight:800;min-width:4.5em}
-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding:16px 20px 40px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 20px;padding:16px 24px 40px}
+.side{grid-column:1/-1}
+@media(min-width:1400px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(300px,.55fr)}.side{grid-column:auto}.side section.news{margin-top:0}.side .quick{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1700px){#list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#map{height:min(62vh,640px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+header{padding-inline:24px}
+#map{height:calc(100vh - 40px);max-height:900px;min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
 @media(max-width:900px){#map{position:relative;top:0;height:48vh}}
 .status{font-size:14px;color:var(--mute);margin:0 0 10px;min-height:1.5em}
 .status b{color:var(--ink)}
@@ -91,24 +95,26 @@ footer{font-size:13px;color:var(--mute);padding:0 20px 30px}
       <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="dist">Closest first</option></select>
     </div>
     <ol id="list"></ol>
-    <section class="news">
-      <h2>City news</h2>
-      <p class="status" id="newsStatus">Latest releases from the City of Calgary newsroom. Items mentioning your community or nearby streets are flagged.</p>
-      <ol id="news"></ol>
-      <h2 style="margin-top:22px">Outages and service changes</h2>
-      <p class="status">These services publish no location data the page can query, so open them directly.</p>
-      <div class="quick">
-        <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
-        <a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit</b>Service updates and detours</a>
-        <a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b>Road closures and conditions</a>
-        <a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b>Traffic cameras and travel tools</a>
-        <a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b>What to do, who to call</a>
-        <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener"><b>City newsroom</b>All news releases</a>
-      </div>
-    </section>
   </div>
+  <aside class="side">
+  <section class="news">
+    <h2>City news</h2>
+    <p class="status" id="newsStatus">Latest releases from the City of Calgary newsroom. Items mentioning your community or nearby streets are flagged.</p>
+    <ol id="news"></ol>
+    <h2 style="margin-top:22px">Outages and service changes</h2>
+    <p class="status">These services publish no location data the page can query, so open them directly.</p>
+    <div class="quick">
+      <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
+      <a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit</b>Service updates and detours</a>
+      <a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b>Road closures and conditions</a>
+      <a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b>Traffic cameras and travel tools</a>
+      <a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b>What to do, who to call</a>
+      <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener"><b>City newsroom</b>All news releases</a>
+    </div>
+  </section>
+  </aside>
 </main>
-<footer class="wrap">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="wrap" style="padding-inline:24px">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
