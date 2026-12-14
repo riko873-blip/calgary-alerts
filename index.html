@@ -118,7 +118,6 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titleCase=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
 const dmap=n=>'https://dmap.calgary.ca/?p='+encodeURIComponent(n);
-const dataset=id=>'https://data.calgary.ca/d/'+id;
 const gmaps=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
 const ptOf=r=>{const c=r.point?.coordinates||r.multipoint?.coordinates?.[0];if(c)return[+c[1],+c[0]];const la=parseFloat(r.latitude),lo=parseFloat(r.longitude);return isFinite(la)&&isFinite(lo)?[la,lo]:null};
 const money=v=>v&&+v?'$'+Math.round(+v).toLocaleString():'';
@@ -129,21 +128,21 @@ const SOURCES=[
  {key:'traffic',label:'Traffic incidents',color:'#e0362c',id:'35ra-9556',date:'start_dt_utc',utc:true,
   row:r=>({title:r.incident_info,sub:r.description,links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
  {key:'detour',label:'Construction detours',color:'#f08a00',id:'w8zq-79bq',date:'start_dt',active:'end_dt',
-  row:r=>({title:r.construction_info||'Construction detour',sub:[r.description,r.end_dt&&'Until '+fmt(parseDate(r.end_dt))].filter(Boolean).join(' · '),links:[['City traffic report','https://calgary.ca/roads/conditions/traffic'],['Dataset',dataset('w8zq-79bq')]]})},
+  row:r=>({title:r.construction_info||'Construction detour',sub:[r.description,r.end_dt&&'Until '+fmt(parseDate(r.end_dt))].filter(Boolean).join(' · '),links:[['City traffic report','https://calgary.ca/roads/conditions/traffic']]})},
  {key:'roadproj',label:'Road projects',color:'#a8551b',id:'sizs-hgef',
-  row:r=>({title:r.title,sub:[r.projecttype,r.completion&&'Completion: '+r.completion,r.budget&&'Budget: '+r.budget].filter(Boolean).join(' · '),body:r.description,links:[['Project page',r.url||dataset('sizs-hgef')]]})},
+  row:r=>({title:r.title,sub:[r.projecttype,r.completion&&'Completion: '+r.completion,r.budget&&'Budget: '+r.budget].filter(Boolean).join(' · '),body:r.description,links:r.url?[['Project page',r.url]]:[]})},
  {key:'notice',label:'Proposed developments',color:'#d6127e',id:'8rd9-gix2',date:'dp_ad_dt',
-  row:r=>({title:`${r.xtrnl_file_no}: ${r.job_dscrn||'Development permit'}`,sub:[titleCase(r.posse_addr),r.job_sta_lng_dscrn,r.lud_cd&&'Zoning '+r.lud_cd,r.dp_ad_end_dt&&'Comments until '+fmt(parseDate(r.dp_ad_end_dt))].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.xtrnl_file_no)],['Public notice data',dataset('8rd9-gix2')]]})},
+  row:r=>({title:`${r.xtrnl_file_no}: ${r.job_dscrn||'Development permit'}`,sub:[titleCase(r.posse_addr),r.job_sta_lng_dscrn,r.lud_cd&&'Zoning '+r.lud_cd,r.dp_ad_end_dt&&'Comments until '+fmt(parseDate(r.dp_ad_end_dt))].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.xtrnl_file_no)]]})},
  {key:'dp',label:'Development permits',color:'#7b2cbf',id:'6933-unw5',date:'applieddate',
-  row:r=>({title:`${r.permitnum}: ${r.description||r.proposedusedescription||'Development permit'}`,sub:[titleCase(r.address),r.statuscurrent,r.decision&&'Decision: '+r.decision,r.permitteddiscretionary].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)],['Dataset',dataset('6933-unw5')]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||r.proposedusedescription||'Development permit'}`,sub:[titleCase(r.address),r.statuscurrent,r.decision&&'Decision: '+r.decision,r.permitteddiscretionary].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
  {key:'landuse',label:'Land use / rezoning',color:'#1b7f5a',id:'33vi-ew4s',date:'applieddate',clientGeo:true,
-  row:r=>({title:`${r.permitnum}: ${r.description||'Land use redesignation'}`,sub:[titleCase(r.address),r.statuscurrent,r.fromlud&&`${r.fromlud} → ${r.proposedlud||'?'}`].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)],['Dataset',dataset('33vi-ew4s')]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||'Land use redesignation'}`,sub:[titleCase(r.address),r.statuscurrent,r.fromlud&&`${r.fromlud} → ${r.proposedlud||'?'}`].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
  {key:'bp',label:'Building permits',color:'#3a6ea5',id:'c2es-76ed',date:'applieddate',off:true,
-  row:r=>({title:`${r.permitnum}: ${r.description||r.workclass||'Building permit'}`,sub:[titleCase(r.originaladdress),r.permittype,r.statuscurrent,money(r.estprojectcost)&&'Est. '+money(r.estprojectcost)].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)],['Dataset',dataset('c2es-76ed')]]})},
+  row:r=>({title:`${r.permitnum}: ${r.description||r.workclass||'Building permit'}`,sub:[titleCase(r.originaladdress),r.permittype,r.statuscurrent,money(r.estprojectcost)&&'Est. '+money(r.estprojectcost)].filter(Boolean).join(' · '),links:[['Open in DMap',dmap(r.permitnum)]]})},
  {key:'water',label:'Water main breaks',color:'#0a84c6',id:'dpcu-jr23',date:'break_date',minDays:365,
-  row:r=>({title:'Water main break',sub:[r.status&&titleCase(r.status),'Shown for the past year: this dataset updates slowly'].filter(Boolean).join(' · '),links:[['Water service info','https://www.calgary.ca/water.html'],['Dataset',dataset('dpcu-jr23')]]})},
+  row:r=>({title:'Water main break',sub:[r.status&&titleCase(r.status),'Shown for the past year: this dataset updates slowly'].filter(Boolean).join(' · '),links:[['Water service info','https://www.calgary.ca/water.html']]})},
  {key:'311',label:'311 requests',color:'#6b7b83',id:'iahh-g8bj',date:'requested_date',off:true,limit:400,
-  row:r=>({title:r.service_name,sub:[titleCase(r.address),r.status_description,r.agency_responsible].filter(Boolean).join(' · '),links:[['311 online','https://www.calgary.ca/311.html'],['Dataset',dataset('iahh-g8bj')]]})},
+  row:r=>({title:r.service_name,sub:[titleCase(r.address),r.status_description,r.agency_responsible].filter(Boolean).join(' · '),links:[['311 online','https://www.calgary.ca/311.html']]})},
 ];
 
 const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
@@ -235,7 +234,7 @@ function render(){
  let it=state.items.filter(i=>state.enabled[i.src.key]&&(!q||(i.title+' '+i.sub+' '+i.src.label).toLowerCase().includes(q)));
  it.sort($('sort').value==='dist'?(a,b)=>a.d-b.d:(a,b)=>(b.date||0)-(a.date||0)||a.d-b.d);
  layer.clearLayers();
- for(const i of it){const m=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:i.src.color,fillOpacity:.95}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.src.label)} · ${km(i.d)} away<br><a href="${esc(i.links[0][1])}" target="_blank" rel="noopener">${esc(i.links[0][0])}</a>`);
+ for(const i of it){const m=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:i.src.color,fillOpacity:.95}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.src.label)} · ${km(i.d)} away<br>${i.links[0]?`<a href="${esc(i.links[0][1])}" target="_blank" rel="noopener">${esc(i.links[0][0])}</a>`:''}`);
   m.on('click',()=>{const el=document.getElementById(i.uid);if(el){el.scrollIntoView({block:'nearest',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}});
   m.addTo(layer);markers[i.uid]=m}
  if(!state.center){$('list').innerHTML='';return}
