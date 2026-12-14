@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Amenities · Calgary</title>
+<script src="default.js"></script>
+<script src="site.js"></script>
+<script src="autocomplete.js"></script>
+<script src="yyc.js"></script>
+<meta name="description" content="Schools, parks, playgrounds, off-leash areas, outdoor rinks, recreation centres, pools, libraries and more near any Calgary address.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="base.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media(max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}}
+#map{height:calc(100vh - 40px);max-height:860px;min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
+@media(max-width:900px){#map{position:relative;height:45vh}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{min-height:36px;font-size:14px;border-radius:999px;display:flex;align-items:center;gap:7px;padding:0 12px}
+.chips button[aria-pressed=false]{opacity:.45}
+.chips .dot{width:11px;height:11px;border-radius:50%}
+.chips .n{font-weight:800}
+.grp{margin-bottom:16px}
+.grp h2{font-size:18px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.grp h2 .dot{width:12px;height:12px;border-radius:50%}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.it{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:10px 12px;display:grid;gap:2px;cursor:pointer}
+.it:hover{border-color:var(--c)}
+.it .t{font-weight:800;line-height:1.25;display:flex;justify-content:space-between;gap:10px}
+.it .t small{color:var(--mute);font-weight:700;white-space:nowrap}
+.it .s{font-size:14px;color:var(--mute)}
+.it .links{margin-top:4px}
+.more{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html" aria-current="page">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <h1>Local Amenities</h1>
+ <p class="lede">Schools, parks, playgrounds, off-leash areas, outdoor rinks, recreation centres, pools, libraries and more near any Calgary address.</p>
+ <form id="f">
+  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 21 Avenue NW" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+  <label class="f">Area<select id="radius"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option><option value="5000">5 km</option></select></label>
+ </form>
+</div></header>
+<main class="wrap">
+ <p class="status" id="status">Enter an address to see what's nearby.</p>
+ <div class="lay">
+  <div><div id="map" role="region" aria-label="Map of nearby amenities"></div></div>
+  <div><div class="chips" id="chips"></div><div id="out"></div>
+   <p class="note">Designated schools depend on your address and grade; check the <a href="https://www.cbe.ab.ca/" target="_blank" rel="noopener">Calgary Board of Education</a> or <a href="https://www.cssd.ab.ca/" target="_blank" rel="noopener">Calgary Catholic School District</a> for yours.</p></div>
+ </div>
+</main>
+<footer class="wrap">Data: City of Calgary Open Data (Schools, Parks inside the City of Calgary, Playground Equipment, Parks Off Leash Areas, Parks Sport Surfaces, Recreation Facilities, Community Services). Map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const {$,esc}=YYC;
+const tc=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase()).replace(/\bYmca\b/g,'YMCA');
+const m2=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const gmaps=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
+const box=(lat,lon,m)=>{const dl=m/111320,dn=m/(111320*Math.cos(lat*Math.PI/180));return `POLYGON ((${lon-dn} ${lat-dl}, ${lon+dn} ${lat-dl}, ${lon+dn} ${lat+dl}, ${lon-dn} ${lat+dl}, ${lon-dn} ${lat-dl}))`};
+const map=L.map('map').setView([51.045,-114.065],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+const layer=L.layerGroup().addTo(map);
+// nearest vertex of a polygon (good enough for "how far is the park")
+function near(geo,c){let best=Infinity,pt=null,cnt=0,sx=0,sy=0;const walk=a=>{if(typeof a[0]==='number'){const d=map.distance(c,[a[1],a[0]]);cnt++;sx+=a[1];sy+=a[0];if(d<best){best=d;pt=[a[1],a[0]]}}else a.forEach(walk)};walk(geo.coordinates||[]);return{d:best,pt,ctr:cnt?[sx/cnt,sy/cnt]:pt}}
+const CATS=[
+ {k:'Schools',c:'#1565c0',load:async(p,r)=>(await YYC.soda('fd9t-tdn2',{$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r})`,$limit:200})).map(s=>({name:tc(s.name),sub:[s.grades&&'Grades '+s.grades,s.board&&tc(s.board),tc(s.address_ab)].filter(Boolean).join(' · '),pt:[s.point.coordinates[1],s.point.coordinates[0]],links:s.phone_no?[['Call '+s.phone_no,'tel:'+String(s.phone_no).replace(/[^\d]/g,'')]]:[]}))},
+ {k:'Parks',c:'#2e7d32',poly:true,load:async(p,r)=>(await YYC.soda('g9tt-m7s3',{$select:'official_park_name,site_name,site_area_ha,city_park_typology,primary_parcel_address,the_geom',$where:`intersects(the_geom, '${box(p.lat,p.lon,r)}')`,$limit:400})).filter(s=>(s.official_park_name||s.site_name)&&+s.site_area_ha>=.3).map(s=>({name:tc(s.official_park_name||s.site_name),sub:[s.city_park_typology&&tc(s.city_park_typology),isFinite(+s.site_area_ha)&&(+s.site_area_ha).toFixed(1)+' ha'].filter(Boolean).join(' · '),geo:s.the_geom}))},
+ {k:'Playgrounds',c:'#ef6c00',load:async(p,r)=>{const rows=await YYC.soda('bdu9-amk8',{$select:'location_detail,asset_class,inclusive,point',$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r}) AND life_cycle_status='ACTIVE'`,$limit:2000});
+   const g=[];for(const s of rows){const pt=[s.point.coordinates[1],s.point.coordinates[0]];let h=g.find(x=>map.distance(x.pt,pt)<60);if(!h){h={pt,n:0,names:new Set(),inc:false};g.push(h)}h.n++;if(s.asset_class)h.names.add(s.asset_class);if(/y/i.test(s.inclusive||''))h.inc=true}
+   return g.map(h=>({name:tc([...h.names][0]||'Playground'),sub:`${h.n} piece${h.n>1?'s':''} of play equipment${h.inc?' · includes inclusive equipment':''}`,pt:h.pt}))}},
+ {k:'Off-Leash Areas',c:'#8d6e63',poly:true,load:async(p,r)=>(await YYC.soda('enr4-crti',{$where:`intersects(multipolygon, '${box(p.lat,p.lon,r)}')`,$limit:100})).filter(s=>!/closed|inactive/i.test(s.status||'')).map(s=>({name:tc(s.description||s.parcel_location||'Off-leash area'),sub:[s.category&&tc(s.category),s.fencing_info&&tc(s.fencing_info),s.notes].filter(Boolean).join(' · '),geo:s.multipolygon}))},
+ {k:'Outdoor Rinks',c:'#00838f',poly:true,load:async(p,r)=>(await YYC.soda('vr9r-mchr',{$where:`asset_type='ICE AREA' AND life_cycle_status='ACTIVE' AND intersects(the_geom, '${box(p.lat,p.lon,r)}')`,$limit:100})).map(s=>({name:tc(s.asset_class||'Outdoor rink'),sub:[tc(s.location_detail),s.maint_info&&tc(s.maint_info),s.maintained_by&&/lease/i.test(s.maintained_by)?'Run by the community association':''].filter(Boolean).join(' · '),geo:s.the_geom}))},
+ {k:'Courts And Skate Parks',c:'#6a1b9a',poly:true,load:async(p,r)=>(await YYC.soda('vr9r-mchr',{$where:`asset_type in ('TENNIS','PICKLEBALL','BASKETBALL','SKATE PARK','BIKE PUMP TRACK','TOBOGGAN HILL','VOLLEYBALL') AND life_cycle_status='ACTIVE' AND intersects(the_geom, '${box(p.lat,p.lon,r)}')`,$limit:300})).map(s=>({name:tc(s.asset_type)+(s.number_courts>1?` (${s.number_courts} courts)`:''),sub:[tc(s.location_detail),s.asset_class&&tc(s.asset_class)].filter(Boolean).join(' · '),geo:s.the_geom}))},
+ {k:'Rec Centres, Pools And Arenas',c:'#c2185b',load:async(p,r)=>(await YYC.soda('hxfu-6d96',{$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r})`,$limit:100})).map(s=>({name:tc(s.facility_name||s.complex_name),sub:[s.facility_type,tc(s.address),s.complex_name&&s.complex_name!==s.facility_name?tc(s.complex_name):''].filter(Boolean).join(' · '),pt:[s.point.coordinates[1],s.point.coordinates[0]],links:[...(s.website?[['Website',/^http/.test(s.website)?s.website:'https://'+s.website]]:[]),...(s.phone?[['Call '+s.phone,'tel:'+String(s.phone).replace(/[^\d]/g,'')]]:[])]}))},
+ {k:'Libraries And Community Centres',c:'#00695c',load:async(p,r)=>(await YYC.soda('x34e-bcjz',{$where:`within_circle(point, ${p.lat}, ${p.lon}, ${r}) AND type in ('Library','Community Centre','Attraction','Visitor Info')`,$limit:100})).map(s=>({name:tc(s.name),sub:[s.type,tc(s.address)].filter(Boolean).join(' · '),pt:[s.point.coordinates[1],s.point.coordinates[0]],links:s.type==='Library'?[['Hours And Events','https://calgarylibrary.ca/locations/']]:[]}))}];
+let on={};try{on=JSON.parse(localStorage.getItem('yycAmenOn')||'{}')}catch(e){}
+CATS.forEach(c=>{if(!(c.k in on))on[c.k]=true});
+let st={items:{},errs:{},p:null},runId=0;const mk={};
+function render(){
+ const r=+$('radius').value;
+ $('chips').innerHTML=CATS.map(c=>`<button type="button" data-k="${esc(c.k)}" aria-pressed="${on[c.k]}"><span class="dot" style="background:${c.c}"></span>${esc(c.k)} <span class="n">${st.errs[c.k]?'!':(st.items[c.k]?.length??'')}</span></button>`).join('');
+ for(const b of $('chips').children)b.onclick=()=>{on[b.dataset.k]=!on[b.dataset.k];try{localStorage.setItem('yycAmenOn',JSON.stringify(on))}catch(e){}render()};
+ layer.clearLayers();if(!st.p)return;
+ L.circle([st.p.lat,st.p.lon],{radius:r,color:'#d6127e',weight:2,fillOpacity:.03,interactive:false}).addTo(layer);
+ L.circleMarker([st.p.lat,st.p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);
+ let html='',n=0;
+ for(const c of CATS){if(!on[c.k])continue;const its=st.items[c.k];if(!its)continue;
+  its.forEach((it,i)=>{const id=c.k+i;
+   const m=it.geo?L.geoJSON(it.geo,{style:{color:c.c,weight:2,fillColor:c.c,fillOpacity:.25}}):L.circleMarker(it.pt,{radius:7,color:'#fff',weight:2,fillColor:c.c,fillOpacity:1});
+   m.bindPopup(`<b>${esc(it.name)}</b><br>${esc(c.k)} · ${m2(it.d)} away`).addTo(layer);mk[id]=m;n++});
+  html+=`<section class="grp"><h2><span class="dot" style="background:${c.c}"></span>${esc(c.k)}</h2>${its.length?`<ol class="list">${its.slice(0,25).map((it,i)=>`<li class="it" style="--c:${c.c}" data-id="${esc(c.k+i)}"><div class="t"><span>${esc(it.name)}</span><small>${m2(it.d)}</small></div>${it.sub?`<div class="s">${esc(it.sub)}</div>`:''}<div class="links" style="margin-top:2px">${(it.links||[]).map(([t,u])=>`<a href="${esc(u)}"${/^tel:/.test(u)?'':' target="_blank" rel="noopener"'}>${esc(t)}</a>`).join('')}<a href="${gmaps(it.pt[0],it.pt[1])}" target="_blank" rel="noopener">Directions</a></div></li>`).join('')}</ol>${its.length>25?`<p class="more">And ${its.length-25} more on the map.</p>`:''}`:`<p class="more">${st.errs[c.k]?'This list couldn\'t load right now.':'None within this area.'}</p>`}</section>`}
+ $('out').innerHTML=html;
+ for(const li of $('out').querySelectorAll('.it'))li.onclick=e=>{if(e.target.closest('a'))return;const m=mk[li.dataset.id];if(!m)return;if(m.getBounds)map.fitBounds(m.getBounds(),{maxZoom:17});else map.setView(m.getLatLng(),17);m.openPopup()};
+ const done=CATS.filter(c=>c.k in st.items||c.k in st.errs).length;
+ $('status').innerHTML=done<CATS.length?`Loading amenities near <b>${esc(st.p.label)}</b>…`:`<b>${n}</b> amenities within <b>${m2(r)}</b> of <b>${esc(st.p.label)}</b>.`}
+function go(p){const id=++runId;st={items:{},errs:{},p};const r=+$('radius').value;
+ map.fitBounds(L.latLng(p.lat,p.lon).toBounds(r*2.1));render();
+ for(const c of CATS)c.load(p,r).then(list=>{if(id!==runId)return;
+   for(const it of list){if(it.geo){const nn=near(it.geo,[p.lat,p.lon]);it.d=nn.d;it.pt=nn.ctr||nn.pt}else it.d=map.distance([p.lat,p.lon],it.pt)}
+   st.items[c.k]=list.filter(it=>isFinite(it.d)&&it.d<=r*1.05).sort((a,b)=>a.d-b.d);render()})
+  .catch(e=>{if(id!==runId)return;st.errs[c.k]=e.message;render()})}
+$('radius').onchange=()=>{if(st.p)go(st.p)};
+render();YYC.form(go);
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>

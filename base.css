@@ -38,6 +38,7 @@ main{padding:16px 24px 40px}
 .links a{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:14px;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .links a::after{content:"↗";font-size:12px;text-decoration:none;display:inline-block}
 .links a:hover{text-decoration-thickness:2px}
+.links a[href^="tel:"]::after,.links a[href^="mailto:"]::after{content:none}
 .empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
 footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
 .leaflet-container{font:inherit;background:var(--sea)}

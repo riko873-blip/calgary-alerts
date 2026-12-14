@@ -124,11 +124,12 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
 .item .a a[target=_blank]::after{content:" ↗";font-size:.85em}
+.more-ev{font-size:14px;color:var(--mute);margin:-2px 0 12px}.more-ev a{color:var(--accent);font-weight:700;text-underline-offset:3px}.more-ev a::after{content:" ↗";font-size:.85em}
 </style>
 </head>
 <body>
 <header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+ <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
  <h1>Live Events</h1>
  <p class="lede">What's on at the Scotiabank Saddledome, and City of Calgary events, programs and activities near any address.</p>
  <form id="f">
@@ -148,6 +149,7 @@ h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
  <div>
   <p class="status" id="status">Enter an address to see events near it, or click the map.</p>
   <div class="chips" id="chips"></div>
+  <p class="more-ev">More events citywide: <a href="https://www.visitcalgary.com/events" target="_blank" rel="noopener">Visit Calgary Events Calendar</a> · <a href="https://exploredowntownyyc.com/event-calendar/" target="_blank" rel="noopener">Downtown Calgary Calendar</a> · <a href="https://yycwhatson.ca/" target="_blank" rel="noopener">YYC What's On</a></p>
   <ol class="list" id="list"></ol>
  </div>
 </main>
