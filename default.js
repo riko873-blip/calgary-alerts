@@ -10,6 +10,7 @@ if(def){try{
 }catch(e){}}
 const css=`.defrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;margin-top:6px;min-height:24px}
 .defrow button{font:inherit;font-size:13px;font-weight:700;background:none;border:0;padding:2px 0;min-height:24px;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.defrow button{text-transform:capitalize}
 .defrow .on{color:var(--mute)}`;
 document.addEventListener('DOMContentLoaded',()=>{
  const box=document.querySelector('.sbox'),inp=document.getElementById('addr');if(!box||!inp)return;

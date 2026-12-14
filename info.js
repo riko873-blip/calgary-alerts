@@ -20,6 +20,7 @@ const PROP=[
 ];
 const css=`.ib{position:fixed;right:20px;bottom:20px;z-index:2000;width:52px;height:52px;border-radius:50%;border:0;background:#ff5fae;color:#fff;font:800 24px/1 Georgia,serif;cursor:pointer;box-shadow:0 0 0 3px #fff,0 6px 18px #d6127e66}
 .ib:hover{background:#ff7dbe}
+.ib{text-transform:none}
 .ib:focus-visible{outline:3px solid #d6127e;outline-offset:3px}
 dialog.ip{border:0;border-radius:16px;padding:0;width:min(720px,calc(100vw - 24px));max-height:min(86vh,900px);background:var(--panel,#fff);color:var(--ink,#13242e);box-shadow:0 20px 60px #0006}
 dialog.ip::backdrop{background:#0008}
@@ -34,6 +35,7 @@ dialog.ip::backdrop{background:#0008}
 .ip .t b{display:block}
 .ip .t p{margin:2px 0;font-size:14px}
 .ip .t .m{color:var(--mute,#5a6b73)}
+.ip h2,.ip h3,.ip .t b{text-transform:capitalize}
 .ip .lead{font-size:14px;color:var(--mute,#5a6b73);margin:10px 0 0}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
