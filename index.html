@@ -81,7 +81,7 @@ header{padding-inline:24px}
 .cond+.cond{margin-top:22px}
 .hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
 .intro{flex:1 1 520px}
-.wxw{display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;align-items:start;background:color-mix(in srgb,var(--panel) 70%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 14px;max-width:640px;margin-bottom:12px}
+.wxw{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;align-items:start;background:color-mix(in srgb,var(--panel) 70%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 14px;max-width:640px;margin-bottom:12px}
 .wxw .c{display:grid;gap:1px;min-width:0}
 .wxw .l{font-size:12px;color:var(--mute);font-weight:700;text-transform:capitalize}
 .wxw .v{font-size:20px;font-weight:800;line-height:1.15}
@@ -171,19 +171,8 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
     <ol id="list"></ol>
   </div>
   <aside class="side">
-  <section class="cond" aria-labelledby="esh">
-    <h2 id="esh">Emergency And Safety</h2>
-    <div class="tiles" id="safety"><div class="tile"><span class="l">Fire ban status</span><span class="v" id="fireban">Loading…</span></div><div class="tile" id="nearSafety"><span class="l">Nearest fire station and police district</span><span class="s">Search an address to see these.</span></div></div>
-    <div class="quick" style="margin-top:10px">
-      <a href="https://www.alberta.ca/about-emergency-alerts" target="_blank" rel="noopener"><b>Alberta Emergency Alert</b>Active emergency alerts and the alert app</a>
-      <a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener"><b>Fire bans and advisories</b>Fire pits and open burning rules</a>
-      <a href="https://www.albertahealthservices.ca/news/Listing14362.aspx" target="_blank" rel="noopener"><b>Water advisories</b>Boil-water and drinking water advisories</a>
-      <a href="https://www.calgary.ca/cema.html" target="_blank" rel="noopener"><b>Calgary Emergency Management</b>Be prepared, current emergencies</a>
-    </div>
-    <p class="status" style="margin-top:8px">Emergency: <b>911</b>. Police non-emergency: <a href="tel:4032661234"><b>403-266-1234</b></a>. City services: <a href="tel:311"><b>311</b></a>.</p>
-  </section>
   <section class="news">
-    <h2 style="margin-top:22px">Outages and service changes</h2>
+    <h2>Outages and service changes</h2>
     <p class="status">These services publish no location data the page can query, so open them directly.</p>
     <div class="quick">
       <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
@@ -333,7 +322,7 @@ async function run(){
  const total=state.items.filter(i=>state.enabled[i.src.key]).length;
  const errs=Object.keys(state.errors).length;
  status(`<b>${total}</b> notices within <b>${km(r)}</b> of <b>${esc(state.label)}</b>, ${$('days').selectedOptions[0].text.toLowerCase()}.${errs?` ${errs} source${errs>1?'s':''} did not respond.`:''}`);
- renderNews();nearSafety(la,lo);
+ renderNews();
 }
 
 const GROUPS=[['Getting Around',['traffic','detour','roadproj']],['Development',['notice','dp','landuse','bp']],['Utilities And 311',['water','311']]];
@@ -385,20 +374,14 @@ async function loadConditions(){
  if(A){const [lab,col]=AQ(aq);tiles.push(`<div class="c"><span class="l">Air quality (AQHI)</span><span class="v"><span class="aq" style="background:${col}">${esc(aq)}</span>${lab}</span><span class="s"><a href="https://weather.gc.ca/airquality/pages/abaq-002_e.html" target="_blank" rel="noopener">Details ↗</a></span></div>`)}
  const warns=W?.warnings||[];
  tiles.push(`<div class="c w"><span class="l">Weather warnings</span>${W?(warns.length?warns.map(w=>`<span class="v" style="color:#c62828">${esc(w.title.replace(/,\s*Calgary$/i,''))}</span>`).join(''):'<span class="v" style="color:#2e7d32">None</span>'):'<span class="s">Couldn\'t load</span>'}<span class="s"><a href="https://weather.gc.ca/en/location/index.html?coords=51.046,-114.057" target="_blank" rel="noopener">Forecast ↗</a></span></div>`);
- $('wx').innerHTML=tiles.join('');
  const fb=j?.fireban;const fbOn=fb&&!/^no\b|lifted|not in effect|^DEBUG/i.test(fb);
- $('fireban').innerHTML=fb?`<span style="color:${fbOn?'#c62828':'#2e7d32'}">${esc(fb.charAt(0).toUpperCase()+fb.slice(1))}</span>`:'<span class="s">See the City fire ban page</span>';
+ tiles.push(`<div class="c"><span class="l">Fire ban</span>${fb?`<span class="v" style="color:${fbOn?'#c62828':'#2e7d32'}">${fbOn?esc(/ban/i.test(fb)?'Fire ban':/restriction/i.test(fb)?'Restriction':'Advisory'):'None'}</span>${fbOn?`<span class="s">${esc(fb)}</span>`:''}`:'<span class="s">Check status</span>'}<span class="s"><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener">Details ↗</a></span></div>`);
+ $('wx').innerHTML=tiles.join('');
+
  const ban=[];for(const w of warns)ban.push(`<div class="a"><b>⚠ ${esc(w.title)}</b><span>${esc(w.summary.slice(0,160))}</span>${w.link?`<a href="${esc(w.link)}" target="_blank" rel="noopener">Details ↗</a>`:''}</div>`);
  if(fbOn)ban.push(`<div class="a"><b>🔥 ${esc(fb)}</b><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener">Details ↗</a></div>`);
  if(A&&Math.round(A.aqhi)>=7)ban.push(`<div class="a"><b>Air quality: ${esc(AQ(Math.round(A.aqhi))[0])} (AQHI ${esc(Math.round(A.aqhi))})</b><span>Consider reducing strenuous activity outdoors.</span></div>`);
  $('alertBanner').innerHTML=ban.join('');$('alertBanner').hidden=!ban.length}
-async function nearSafety(la,lo){const el=$('nearSafety');
- const [fs,pd]=await Promise.all([
-  fetch(SODA+'cqsb-2hhg.json?'+new URLSearchParams({$select:`name,address,stn_num,point,distance_in_meters(point, 'POINT (${lo} ${la})') as dist`,$where:`within_circle(point, ${la}, ${lo}, 15000)`,$order:'dist',$limit:1})).then(r=>r.json()).catch(()=>[]),
-  fetch(SODA+'86mc-9jh2.json?'+new URLSearchParams({$select:'district,label',$where:`intersects(multipolygon, 'POINT (${lo} ${la})')`,$limit:1})).then(r=>r.json()).catch(()=>[])]);
- const f=fs[0],p=pd[0];
- el.innerHTML=`<span class="l">Nearest fire station</span>${f?`<span class="v">${esc(titleCase(f.name||('Station '+f.stn_num)))}</span><span class="s">${esc(titleCase(f.address||''))} · ${km(+f.dist)} away</span>`:'<span class="s">Not found</span>'}
-  <span class="l" style="margin-top:6px">Police district</span>${p?`<span class="v">${esc(titleCase(p.label||('District '+p.district)))}</span>`:'<span class="s">Not found</span>'}`}
 loadConditions();
 
 

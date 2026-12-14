@@ -32,6 +32,14 @@
 .it .s{font-size:14px;color:var(--mute)}
 .it .links{margin-top:4px}
 .more{font-size:14px;color:var(--mute);margin:6px 0 0}
+.safe{margin-bottom:14px;padding:14px 16px}
+.safe h2{font-size:18px;margin:0 0 10px}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.sg .c{display:grid;gap:1px}
+.sg .l{font-size:12px;color:var(--mute);font-weight:700;text-transform:capitalize}
+.sg .v{font-weight:800;line-height:1.2}
+.sg .s{font-size:13px;color:var(--mute)}
+.safe .ph{font-size:14px;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -48,7 +56,7 @@
  <p class="status" id="status">Enter an address to see what's nearby.</p>
  <div class="lay">
   <div><div id="map" role="region" aria-label="Map of nearby amenities"></div></div>
-  <div><div class="chips" id="chips"></div><div id="out"></div>
+  <div><section class="card safe" id="safety" hidden></section><div class="chips" id="chips"></div><div id="out"></div>
    <p class="note">Designated schools depend on your address and grade; check the <a href="https://www.cbe.ab.ca/" target="_blank" rel="noopener">Calgary Board of Education</a> or <a href="https://www.cssd.ab.ca/" target="_blank" rel="noopener">Calgary Catholic School District</a> for yours.</p></div>
  </div>
 </main>
@@ -97,7 +105,23 @@ function render(){
  for(const li of $('out').querySelectorAll('.it'))li.onclick=e=>{if(e.target.closest('a'))return;const m=mk[li.dataset.id];if(!m)return;if(m.getBounds)map.fitBounds(m.getBounds(),{maxZoom:17});else map.setView(m.getLatLng(),17);m.openPopup()};
  const done=CATS.filter(c=>c.k in st.items||c.k in st.errs).length;
  $('status').innerHTML=done<CATS.length?`Loading amenities near <b>${esc(st.p.label)}</b>…`:`<b>${n}</b> amenities within <b>${m2(r)}</b> of <b>${esc(st.p.label)}</b>.`}
-function go(p){const id=++runId;st={items:{},errs:{},p};const r=+$('radius').value;
+
+// ---------- Emergency and safety (nearest, regardless of the area setting) ----------
+async function safety(p,id){const el=$('safety');el.hidden=false;el.innerHTML='<h2>Emergency And Safety</h2><p class="note" style="margin:0">Loading…</p>';
+ const near=(ds,extra)=>YYC.soda(ds,{$select:`*, distance_in_meters(point, 'POINT (${p.lon} ${p.lat})') as dist`,$where:`within_circle(point, ${p.lat}, ${p.lon}, 20000)`+(extra?' AND '+extra:''),$order:'dist',$limit:1}).then(r=>r[0]).catch(()=>null);
+ const [fs,hp,pd]=await Promise.all([near('cqsb-2hhg'),near('x34e-bcjz',"type='Hospital'"),YYC.soda('86mc-9jh2',{$select:'district,label',$where:`intersects(multipolygon, 'POINT (${p.lon} ${p.lat})')`,$limit:1}).then(r=>r[0]).catch(()=>null)]);
+ if(id!==runId)return;
+ const cell=(l,x,name,sub)=>`<div class="c"><span class="l">${l}</span>${x?`<span class="v">${esc(name)}</span><span class="s">${esc(sub)}</span>${x.point?`<span class="s"><a href="${gmaps(x.point.coordinates[1],x.point.coordinates[0])}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Directions ↗</a></span>`:''}`:'<span class="s">Not found</span>'}</div>`;
+ el.innerHTML=`<h2>Emergency And Safety</h2><div class="sg">
+  ${cell('Nearest fire station',fs,tc(fs?.name||('Station '+(fs?.stn_num||''))),fs?`${tc(fs.address||'')} · ${m2(+fs.dist)} away`:'')}
+  ${cell('Nearest hospital',hp,tc(hp?.name||''),hp?`${tc(hp.address||'')} · ${m2(+hp.dist)} away`:'')}
+  <div class="c"><span class="l">Police district</span>${pd?`<span class="v">${esc(tc(pd.label||('District '+pd.district)))}</span>`:'<span class="s">Not found</span>'}<span class="s">Non-emergency: <a href="tel:4032661234" style="color:var(--accent);font-weight:700">403-266-1234</a></span></div></div>
+  <p class="ph">Emergency: <b>911</b> · City services: <a href="tel:311" style="color:var(--accent);font-weight:700">311</a></p>
+  <div class="links"><a href="https://www.alberta.ca/about-emergency-alerts" target="_blank" rel="noopener">Alberta Emergency Alert</a><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener">Fire Bans And Advisories</a><a href="https://www.albertahealthservices.ca/news/Listing14362.aspx" target="_blank" rel="noopener">Water Advisories</a><a href="https://www.calgary.ca/cema.html" target="_blank" rel="noopener">Calgary Emergency Management</a></div>`;
+ for(const [x,c,t] of [[fs,'#c62828','Fire station'],[hp,'#1565c0','Hospital']])if(x?.point)L.circleMarker([x.point.coordinates[1],x.point.coordinates[0]],{radius:8,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).bindPopup(`<b>${esc(tc(x.name||t))}</b><br>${t} · ${m2(+x.dist)} away`).addTo(safeLayer);
+}
+const safeLayer=L.layerGroup().addTo(map);
+function go(p){const id=++runId;safeLayer.clearLayers();safety(p,id);st={items:{},errs:{},p};const r=+$('radius').value;
  map.fitBounds(L.latLng(p.lat,p.lon).toBounds(r*2.1));render();
  for(const c of CATS)c.load(p,r).then(list=>{if(id!==runId)return;
    for(const it of list){if(it.geo){const nn=near(it.geo,[p.lat,p.lon]);it.d=nn.d;it.pt=nn.ctr||nn.pt}else it.d=map.distance([p.lat,p.lon],it.pt)}
