@@ -40,8 +40,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #radv{font-weight:800;min-width:4.5em}
 main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 20px;padding:16px 24px 40px}
 .side{grid-column:1/-1}
-@media(min-width:1400px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(300px,.55fr)}.side{grid-column:auto}.side section.news{margin-top:0}.side .quick{grid-template-columns:minmax(0,1fr)}}
-@media(min-width:1700px){#list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(min-width:1400px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}#list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.pnote{font-size:13px;color:var(--mute);margin:12px 0 0;padding:8px 12px;border:1px dashed var(--line);border-radius:10px}
+.pnote a{color:var(--accent);font-weight:700;text-underline-offset:3px}
+.pnote a[target=_blank]::after{content:" ↗";font-size:.85em}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 header{padding-inline:24px}
 #map{height:calc(100vh - 40px);max-height:900px;min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
@@ -143,7 +145,7 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
 </head>
 <body>
 <header><div class="wrap">
-  <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a></nav>
+  <nav class="tabs"><a href="./" aria-current="page">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">City Services Info</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
   <div class="hrow"><div class="intro">
   <h1>What's happening near you in Calgary</h1>
   <p class="lede">Live City of Calgary notices around any address: traffic incidents, construction and detours, proposed developments, permits, water main breaks, and 311 requests. Every item links to its source.</p>
@@ -169,21 +171,8 @@ h1,h2,h3,nav.tabs a,.g .gh b,.row .lb,.presets,.f,button,.cat,.meta .k,.quick a 
       <select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="dist">Closest first</option></select>
     </div>
     <ol id="list"></ol>
+    <p class="pnote">Power and gas outages aren't captured in this dashboard, because ENMAX and ATCO don't publish them as open data. Check <a href="https://www.enmax.com/outages" target="_blank" rel="noopener">ENMAX power outages</a> or see <a href="links.html">Other Useful Links</a> for outages and service changes.</p>
   </div>
-  <aside class="side">
-  <section class="news">
-    <h2>Outages and service changes</h2>
-    <p class="status">These services publish no location data the page can query, so open them directly.</p>
-    <div class="quick">
-      <a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b>Current outages and map</a>
-      <a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit</b>Service updates and detours</a>
-      <a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b>Road closures and conditions</a>
-      <a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b>Traffic cameras and travel tools</a>
-      <a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b>What to do, who to call</a>
-      <a href="https://newsroom.calgary.ca/" target="_blank" rel="noopener"><b>City newsroom</b>All news releases</a>
-    </div>
-  </section>
-  </aside>
 </main>
 <footer class="wrap" style="padding-inline:24px">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
 
