@@ -52,7 +52,7 @@ ${PROP.map(([n,w])=>`<div class="t"><i style="background:#ff5fae"></i><div><b>${
 <h3>Notice types</h3>
 ${TYPES.map(([c,n,w,s,l])=>`<div class="t"><i style="background:${c}"></i><div><b>${e(n)}</b><p>${e(w)}</p><p class="m"><strong>Source:</strong> ${e(s)}</p><p class="m"><strong>Links and Details:</strong> ${e(l)}</p></div></div>`).join('')}
 <h3>Outages and service changes</h3><p style="font-size:14px;margin:0">ENMAX power outages, Calgary Transit service changes and gas outages don’t publish location data this site can read, so they’re offered as quick links to the official pages.</p>`;
-d.innerHTML=`<div class="hd"><h2 id="ipT">${isRE?'About the real estate page':isProp?'About the property tax page':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
+d.innerHTML=`<div class="hd"><h2 id="ipT">${isRE?'About local property assessments':isProp?'About property tax lookup':'About the notice types'}</h2><button class="x" type="button" aria-label="Close">✕</button></div><div class="bd">${body}
 <p class="lead">Not an official City of Calgary product. Address lookup uses OpenStreetMap (Nominatim).</p></div>`;
 const b=document.createElement('button');b.className='ib';b.type='button';b.textContent='i';b.setAttribute('aria-label','About the notice types and data');b.title='About the notice types and data';
 document.body.append(b,d);
