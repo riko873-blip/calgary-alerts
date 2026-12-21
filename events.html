@@ -2,211 +2,91 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live Events · Calgary</title>
+<meta name="description" content="What's on across Calgary: City, downtown, campus and ticketed events by community, type and date, with search.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<style>
+.fbar{position:sticky;top:0;z-index:500;background:var(--bg);margin:0 calc(var(--gut)*-1) 10px;padding:8px var(--gut)}
+.fbar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dd{position:relative}
+.dd>summary{list-style:none;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel);cursor:pointer;font-weight:650;font-size:.9375rem;white-space:nowrap;max-width:400px}
+.dd>summary::-webkit-details-marker{display:none}
+.dd>summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 4px;flex:none}
+.dd>summary .lb{color:var(--mute);font-weight:500}
+.tag{background:var(--tint);border-radius:6px;padding:1px 9px;overflow:hidden;text-overflow:ellipsis}
+.pop{position:absolute;top:calc(100% + 6px);left:0;width:min(370px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #0a1e1940;padding:10px;z-index:600}
+.pop input{width:100%;margin-bottom:6px}
+.qv{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.qv button{font-size:.875rem;padding:0 11px}
+.opts{max-height:320px;overflow:auto}
+.opts h3{position:sticky;top:0;background:var(--panel);margin:0;padding:8px 8px 4px;font-size:.875rem;color:var(--mute)}
+.op{display:flex;align-items:center;gap:9px;font-weight:500;text-align:left;border:0;background:none;padding:0 8px;width:100%;text-transform:none}
+.op b{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;font-weight:500}.op i{font-style:normal;color:var(--mute)}
+.op .ck{width:19px;height:19px;border-radius:5px;border:1.5px solid var(--edge);display:grid;place-items:center;font-size:.75rem;font-weight:800;flex:none}
+.op[aria-pressed=true]{font-weight:700}.op[aria-pressed=true] .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.popf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:.875rem;color:var(--mute)}
+.qbox{flex:1 1 170px;position:relative}.qbox input{width:100%;padding-left:40px;min-height:42px}.qbox .i{position:absolute;left:11px;top:11px;color:var(--mute)}
+.sum{display:flex;flex-wrap:wrap;gap:4px 14px}.sum button{border:0;background:none;padding:0;min-height:0;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.day{margin:0;padding:12px 15px 10px;font-size:1.0625rem;display:flex;align-items:baseline;gap:9px;break-after:avoid}
+.day span{font-size:.875rem;color:var(--mute);font-weight:500}
+#list{columns:330px;column-gap:16px}
+.dg{break-inside:avoid-column;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.dg.big{break-inside:auto}
+.grid{list-style:none;margin:0;padding:0}
+.ec{break-inside:avoid;border-top:1px solid var(--line);padding:11px 15px;display:grid;gap:2px}
+.etop{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:.875rem;color:var(--mute)}.etop .tm{font-weight:700;color:var(--ink)}.etop .pill{font-weight:600;color:var(--mute)}
+.ec .t{font-weight:700;line-height:1.3}.ec .w{font-size:.875rem;color:var(--mute)}.ec .w b{font-weight:600}
+.ec .links{margin:0;font-size:.875rem}
+.hint{color:var(--mute);margin:8px}
+@media(max-width:700px){.fbar{position:static}.dd{position:static;flex:1 1 calc(50% - 4px)}.dd>summary{justify-content:space-between;overflow:hidden}.dd>summary .lb{display:none}.fbar .in{position:relative}.pop{left:0;right:0;width:auto;top:50px}.seg{flex:1 0 100%;flex-wrap:wrap;gap:6px;border:0;background:none;overflow:visible;border-radius:0}.seg button{flex:1 0 30%;padding:0 8px;border:1px solid var(--edge);border-radius:var(--r)}.seg button:last-child{border-right:1px solid var(--edge)}}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <script src="config.js"></script>
 <script src="yyc.js"></script>
-<meta name="description" content="What's on across Calgary: City, downtown, campus and ticketed events by community, type and date, with search.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
---line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-header{background:var(--sea);padding:12px 24px 16px}
-.wrap{max-width:2200px;margin:0 auto}
-nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
-nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
-nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
-.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.f{display:grid;gap:4px;font-size:13px;font-weight:600}
-input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-#addr{width:100%}
-.grow{flex:1 1 320px}
-button{cursor:pointer;font-weight:600}
-button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:16px 24px 40px}
-@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
-@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
-.leaflet-container{font:inherit;background:var(--sea)}
-@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
-.status{font-size:14px;color:var(--mute);margin:0 0 12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
-.card h2{font-size:19px;margin:0 0 10px}
-.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
-.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
-.fig .l{font-size:13px;color:var(--mute);display:block}
-.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.fig .d{display:block;font-size:14px;font-weight:700}
-.up{color:#c0392b}.down{color:#1b7f5a}
-.fig.tax .v{color:var(--accent)}
-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
-dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
-.bars{display:grid;gap:4px}
-.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
-.bar .t{height:18px;background:var(--bar);border-radius:4px}
-.bar.cur .t{background:var(--accent)}
-.bar .n{text-align:right}
-.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
-.split i{display:block}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
-.legend b{font-variant-numeric:tabular-nums}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-.note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
-.comp .row:last-child{border:0}
-.comp .row b{font-variant-numeric:tabular-nums}
-.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
-.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
-.links{display:grid;gap:8px}
-.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
-.links a b{display:block;font-size:15px}
-.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
-footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
-.pick{display:grid;gap:6px;margin-top:8px}
-.pick button{text-align:left;min-height:40px;font-size:15px}
-.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
-.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
-.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
-.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
-
-.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.stat .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
-.stat .l{font-size:13px;color:var(--mute)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
-th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.me td{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700}
-tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.tabsr button{min-height:36px;font-size:14px;border-radius:999px}
-.tabsr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.scroll{overflow-x:auto;max-height:70vh;overflow-y:auto}
-select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-/* Title Case for headings, titles, tabs, labels and buttons */
-h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
-
-.banner{background:linear-gradient(120deg,#13242e,#3a1530);color:#fff;padding:18px 24px 20px}
-.banner h2{margin:0 0 4px;font-size:24px;text-transform:capitalize}
-.banner .sub{color:#c9d6db;font-size:14px;margin:0 0 12px}
-.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.ev{flex:0 0 240px;scroll-snap-align:start;background:#ffffff14;border:1px solid #ffffff2a;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#fff}
-.ev:hover{background:#ffffff22}
-.ev .dt{font-size:13px;font-weight:800;color:#ff8fc6;text-transform:capitalize}
-.ev b{font-size:16px;line-height:1.25}
-.ev span{font-size:13px;color:#c9d6db}
-.ev img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#0003}
-.bnote{font-size:14px;color:#c9d6db}.bnote a{color:#fff;font-weight:700}
-.navbtn{display:flex;gap:8px;margin-top:8px}.navbtn button{min-height:36px;background:#ffffff1f;color:#fff;border-color:#ffffff40}
-.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:5px solid var(--c);display:grid;gap:4px}
-.item .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
-.item .k{color:var(--c);font-weight:700;text-transform:capitalize}
-.item .t{font-weight:700;line-height:1.3}
-.item .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
-.item .a{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.item .a a{color:var(--accent);text-transform:capitalize}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips button{min-height:36px;font-size:14px;border-radius:999px;text-transform:capitalize}
-@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
-.item .a a[target=_blank]::after{content:" ↗";font-size:.85em}
-.more-ev{font-size:14px;color:var(--mute);margin:-2px 0 12px}.more-ev a{color:var(--accent);font-weight:700;text-underline-offset:3px}.more-ev a::after{content:" ↗";font-size:.85em}
-
-.pv{background:#f0c419;color:#13242e;font-size:13px;font-weight:700;padding:5px 24px}
-header{padding:10px 24px 12px}
-h1{font-size:clamp(26px,3vw,36px);margin:0 0 2px}
-.lede{margin:0 0 8px;font-size:15px}
-form{gap:8px}
-.sbox input,.sbox button.go{min-height:40px}
-.fbar{position:sticky;top:0;z-index:500;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 2px 6px #0000000f}
-.fbar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 24px}
-.dd{position:relative}
-.dd>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap;max-width:380px;overflow:hidden}
-.dd>summary::-webkit-details-marker{display:none}
-.dd>summary::after{content:"▾";color:var(--mute);margin-left:2px}
-.dd>summary .lb{color:var(--mute);font-weight:600;text-transform:capitalize}
-.dd>summary .tag{background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid var(--accent);border-radius:999px;padding:0 4px 0 9px;font-size:13px;display:inline-flex;align-items:center;gap:2px;overflow:hidden;text-overflow:ellipsis}
-.dd>summary .tag button{min-height:0;border:0;background:none;padding:0 4px;font-size:14px;color:var(--ink);line-height:1}
-.dd[open]>summary{border-color:var(--ink)}
-.pop{position:absolute;top:calc(100% + 6px);left:0;width:min(360px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:8px;z-index:600}
-.pop input{width:100%;min-height:36px;font-size:14px;margin-bottom:6px}
-.qv{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
-.qv button{min-height:30px;font-size:13px;padding:0 10px;border-radius:999px}
-.qv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.opts{max-height:320px;overflow:auto;display:grid;gap:1px}
-.opts h4{position:sticky;top:0;background:var(--panel);margin:0;padding:6px 6px 3px;font-size:12px;color:var(--mute);text-transform:capitalize;letter-spacing:.03em}
-.op{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;font-weight:500;text-align:left;border:0;background:transparent;padding:2px 8px;border-radius:8px;width:100%;text-transform:none}
-.op:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.op b{margin-left:auto;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.op i{font-size:12px;color:var(--mute)}
-.op .ck{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 17px;color:#fff}
-.op[aria-pressed=true]{font-weight:800}
-.op[aria-pressed=true] .ck{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
-.op .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 10px}
-.popf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:6px 4px 0;font-size:13px;color:var(--mute)}
-.popf button{min-height:30px;font-size:13px;padding:0 12px}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
-.seg button{white-space:nowrap;border:0;border-radius:0;min-height:38px;font-size:13.5px;padding:0 11px;background:transparent;border-right:1px solid var(--line)}
-.seg button:last-child{border-right:0}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.qbox{flex:1 1 220px;position:relative;min-width:200px}
-#q{width:100%;min-height:40px;padding-left:34px;font-size:14.5px}
-.qbox svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mute)}
-.res{padding:10px 24px 40px}
-.sum{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;color:var(--mute);margin:0 0 8px}
-.sum b{color:var(--ink)}
-.sum button{font:inherit;font-weight:700;background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;text-transform:capitalize}
-.day{margin:0 0 6px;padding-top:4px;break-after:avoid;font-size:15px;font-weight:800;display:flex;align-items:baseline;gap:8px;text-transform:capitalize}
-.day span{font-size:13px;color:var(--mute);font-weight:600}
-#list{columns:290px;column-gap:12px}
-.dg{break-inside:avoid-column;margin-bottom:12px}
-.dg.big{break-inside:auto}
-.grid{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.ec{break-inside:avoid}
-.ec{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px 11px;display:grid;gap:1px;align-content:start}
-.ec .top{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)}
-.ec .top .k{color:var(--c);font-weight:800;text-transform:capitalize}
-.ec .top .tm{font-weight:800;color:var(--ink)}
-.ec .t{font-weight:700;font-size:15px;line-height:1.25}
-.ec .w{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ec .w b{color:var(--ink);font-weight:700}
-.ec .a{display:flex;gap:12px;font-size:13px;font-weight:700;margin-top:2px}
-.ec .a a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-transform:capitalize}
-.ec .a a::after{content:" ↗";font-size:.85em}
-.more-ev{margin:12px 0 0}
-@media(max-width:700px){.fbar .in{padding:8px 12px}.res{padding:8px 12px 30px}.dd>summary{max-width:none}.seg{overflow-x:auto;max-width:100%}}
-</style>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html" aria-current="page">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>Live Events</h1>
- <p class="lede">What's on across Calgary. Add your address to start with your community and the ones around it.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Your address (optional)</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search"><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Your address (optional)" enterkeyhint="search"><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<div class="fbar"><div class="wrap in">
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Live Events</h1><p class="lede" id="lede">What's on across Calgary. Add your address to start with your community and the ones around it.</p></div></div>
+<div class="fbar"><div class="in">
  <details class="dd" id="ddc"><summary id="sc"><span class="lb">Community</span> All Of Calgary</summary><div class="pop">
   <div class="qv" id="views"></div>
   <input id="cf" type="search" placeholder="Find a community" aria-label="Find a community">
@@ -216,14 +96,29 @@ form{gap:8px}
   <div class="opts" id="topts"></div>
   <div class="popf"><button type="button" id="tclr">Clear</button><button type="button" id="tdone">Done</button></div></div></details>
  <div class="seg" id="when" role="group" aria-label="When"></div>
- <div class="qbox"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Search events, venues, performers" aria-label="Search events"></div>
+ <div class="qbox"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><input id="q" type="search" placeholder="Search events" aria-label="Search events"></div>
 </div></div>
-<main class="wrap res" style="display:block">
- <p class="status sum" id="status">Loading events…</p>
+ <p class="status sum" id="status" aria-live="polite">Loading events…</p>
  <div id="list"></div>
- <p class="more-ev">More events: <a href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome Events</a> · <a href="https://www.visitcalgary.com/events" target="_blank" rel="noopener">Visit Calgary Events Calendar</a> · <a href="https://exploredowntownyyc.com/event-calendar/" target="_blank" rel="noopener">Downtown Calgary Calendar</a> · <a href="https://yycwhatson.ca/" target="_blank" rel="noopener">YYC What's On</a></p>
+ <p class="more-ev">More events: <a class="ext" href="https://www.scotiabanksaddledome.com/events" target="_blank" rel="noopener">Saddledome Events</a> · <a class="ext" href="https://www.visitcalgary.com/events" target="_blank" rel="noopener">Visit Calgary Events Calendar</a> · <a class="ext" href="https://exploredowntownyyc.com/event-calendar/" target="_blank" rel="noopener">Downtown Calgary Calendar</a> · <a class="ext" href="https://yycwhatson.ca/" target="_blank" rel="noopener">YYC What's On</a></p>
 </main>
-<footer class="wrap">Events: City of Calgary Open Data (City of Calgary Events), the Downtown Calgary events calendar (exploredowntownyyc.com), UCalgary Students’ Union events and the Ticketmaster Discovery API. Communities: City of Calgary community boundaries. Geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="foot">Events: City of Calgary Open Data (City of Calgary Events), the Downtown Calgary events calendar (exploredowntownyyc.com), UCalgary Students’ Union events and the Ticketmaster Discovery API. Communities: City of Calgary community boundaries. Geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -233,7 +128,7 @@ const TM='https://app.ticketmaster.com/discovery/v2/';
 const fmtD=d=>d&&!isNaN(d)?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
 const fmtT=d=>d&&!isNaN(d)?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
 const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
-const COLORS={'Saddledome':'#d6127e','Concerts':'#7b2cbf','Sports':'#e0362c','Arts & Theatre':'#f08a00','Family':'#1b7f5a','City event':'#0a84c6','City program':'#3a6ea5','Bars & Restaurants':'#c2410c','Community':'#0f766e','Campus':'#b8860b','Other':'#6b7b83'};
+const COLORS={'Saddledome':'#b8166f','Concerts':'#7b2cbf','Sports':'#cf2e25','Arts & Theatre':'#b85f00','Family':'#17795a','City event':'#0878b5','City program':'#3a6ea5','Bars & Restaurants':'#c2410c','Community':'#0f766e','Campus':'#8a6d00','Other':'#5d6d75'};
 
 // ---------- Saddledome banner ----------
 async function tm(path,p){const r=await fetch(TM+path+'?'+new URLSearchParams({apikey:KEY,...p}));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -370,9 +265,9 @@ function render(){
  // types
  const areaItems=base.filter(inArea);
  const cats=[...new Set(st.items.map(i=>i.cat))].sort((x,y)=>Object.keys(COLORS).indexOf(x)-Object.keys(COLORS).indexOf(y));
- $('topts').innerHTML=cats.map(k=>`<button type="button" class="op" data-k="${esc(k)}" aria-pressed="${st.sel.has(k)}" style="--c:${COLORS[k]||'#6b7b83'}"><span class="ck">${st.sel.has(k)?'✓':''}</span><span class="dot"></span>${esc(k)}<b>${areaItems.filter(i=>i.cat===k).length}</b></button>`).join('');
+ $('topts').innerHTML=cats.map(k=>`<button type="button" class="op" data-k="${esc(k)}" aria-pressed="${st.sel.has(k)}" style="--c:${COLORS[k]||'#5d6d75'}"><span class="ck">${st.sel.has(k)?'✓':''}</span><span class="dot"></span>${esc(k)}<b>${areaItems.filter(i=>i.cat===k).length}</b></button>`).join('');
  for(const x of $('topts').children)x.onclick=()=>{const k=x.dataset.k;st.sel.has(k)?st.sel.delete(k):st.sel.add(k);render()};
- const sl=[...st.sel];$('stp').innerHTML=`<span class="lb">Type</span> ${sl.length?sl.length<=2?sl.map(k=>`<span class="tag">${esc(k)}<button type="button" data-rt="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></span>`).join(''):`<span class="tag">${sl.length} types<button type="button" data-rt="*" aria-label="Clear types">×</button></span>`:'All Types'}`;
+ const sl=[...st.sel];$('stp').innerHTML=`<span class="lb">Type</span> ${sl.length?sl.length<=2?sl.map(k=>`<span class="tag">${esc(k)}</span>`).join(''):`<span class="tag">${sl.length} types</span>`:'All Types'}`;
  // communities
  const typeItems=base.filter(inType);const cnt={};for(const i of typeItems)if(i.comm)cnt[i.comm]=(cnt[i.comm]||0)+1;
  renderComm(cnt);
@@ -384,8 +279,8 @@ function render(){
  if($('clrall'))$('clrall').onclick=()=>{st.sel.clear();$('q').value='';setView('all')};
  const groups=new Map();for(const i of it.slice(0,400)){const k=day0(eff(i)).getTime();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
  const h=st.home?[st.home.lat,st.home.lon]:null;
- $('list').innerHTML=it.length?[...groups].map(([k,arr])=>{const d=new Date(k);return `<section class="dg${arr.length>6?' big':''}"><h3 class="day">${relDay(d)}<span>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${arr.length} event${arr.length>1?'s':''}</span></h3><ol class="grid">${arr.map(i=>{const ongoing=i.date&&i.date<day0(new Date());const tm=i.date&&!i.date.allDay&&!ongoing&&(i.date.getHours()||i.date.getMinutes())?fmtT(i.date):ongoing?'Ongoing':'';
-  return `<li class="ec" style="--c:${COLORS[i.cat]||'#6b7b83'}"><div class="top">${tm?`<span class="tm">${esc(tm)}</span>`:''}<span class="k">${esc(i.cat)}</span>${h?`<span>${km(dist(h,i.pt))}</span>`:''}</div><div class="t">${esc(i.title)}</div><div class="w" title="${esc((i.comm||'')+' · '+(i.where||''))}"><b>${esc(i.comm||'Outside City communities')}</b>${i.where?' · '+esc(i.where):''}</div><div class="a">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${i.tickets?'Tickets':'Details'}</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${i.pt[0]},${i.pt[1]}" target="_blank" rel="noopener">Directions</a></div></li>`}).join('')}</ol></section>`}).join(''):`<p class="empty">No events match.${st.comm.size?' Try nearby communities or all of Calgary.':''}${st.when!=='all'?' Try a longer time window.':''}</p>`;
+ $('list').innerHTML=it.length?[...groups].map(([k,arr])=>{const d=new Date(k);return `<section class="dg${arr.length>6?' big':''}"><h2 class="day">${relDay(d)}<span>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${arr.length} event${arr.length>1?'s':''}</span></h2><ol class="grid">${arr.map(i=>{const ongoing=i.date&&i.date<day0(new Date());const tm=i.date&&!i.date.allDay&&!ongoing&&(i.date.getHours()||i.date.getMinutes())?fmtT(i.date):ongoing?'Ongoing':'';
+  return `<li class="ec" style="--c:${COLORS[i.cat]||'#5d6d75'}"><div class="etop">${tm?`<span class="tm">${esc(tm)}</span>`:''}<span class="pill">${esc(i.cat)}</span>${h?`<span>${km(dist(h,i.pt))}</span>`:''}</div><div class="t">${esc(i.title)}</div><div class="w" title="${esc((i.comm||'')+' · '+(i.where||''))}"><b>${esc(i.comm||'Outside City communities')}</b>${i.where?' · '+esc(i.where):''}</div><div class="links">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${i.tickets?'Tickets':'Details'}</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${i.pt[0]},${i.pt[1]}" target="_blank" rel="noopener">Directions</a></div></li>`}).join('')}</ol></section>`}).join(''):`<p class="empty">No events match.${st.comm.size?' Try nearby communities or all of Calgary.':''}${st.when!=='all'?' Try a longer time window.':''}</p>`;
 }
 function renderComm(cnt){
  const f=$('cf').value.trim().toLowerCase();
@@ -394,18 +289,16 @@ function renderComm(cnt){
  for(const x of $('views').children)x.onclick=()=>setView(x.dataset.v);
  const sel=COMMS.filter(c=>st.comm.has(c.name));
  const list=COMMS.filter(c=>f?c.name.toLowerCase().includes(f):cnt[c.name]&&!st.comm.has(c.name));
- let html=sel.length&&!f?`<h4>Selected</h4>`+sel.map(c=>opt(c,cnt)).join(''):'';
- for(const s of [...SECT,'OTHER']){const cs=list.filter(c=>c.sector===s).sort((x,y)=>(cnt[y.name]||0)-(cnt[x.name]||0)||x.name.localeCompare(y.name));if(cs.length)html+=`<h4>${SNAME[s]}</h4>`+cs.map(c=>opt(c,cnt)).join('')}
+ let html=sel.length&&!f?`<h3>Selected</h3>`+sel.map(c=>opt(c,cnt)).join(''):'';
+ for(const s of [...SECT,'OTHER']){const cs=list.filter(c=>c.sector===s).sort((x,y)=>(cnt[y.name]||0)-(cnt[x.name]||0)||x.name.localeCompare(y.name));if(cs.length)html+=`<h3>${SNAME[s]}</h3>`+cs.map(c=>opt(c,cnt)).join('')}
  $('copts').innerHTML=html||'<p class="hint">No communities match.</p>';
  for(const x of $('copts').querySelectorAll('.op'))x.onclick=()=>{const n=x.dataset.c;st.comm.has(n)?st.comm.delete(n):st.comm.add(n);st.view='custom';render()};
  $('cn').textContent=st.comm.size?st.comm.size+' selected':'Showing all communities';
- const cl=[...st.comm];$('sc').innerHTML=`<span class="lb">Community</span> ${cl.length?cl.slice(0,2).map(n=>`<span class="tag">${esc(n)}<button type="button" data-rc="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')+(cl.length>2?` <span class="tag">+${cl.length-2} more<button type="button" data-rc="*" aria-label="Clear communities">×</button></span>`:''):'All Of Calgary'}`;
+ const cl=[...st.comm];$('sc').innerHTML=`<span class="lb">Community</span> ${cl.length?cl.slice(0,2).map(n=>`<span class="tag">${esc(n)}</span>`).join('')+(cl.length>2?` <span class="tag">+${cl.length-2} more</span>`:''):'All Of Calgary'}`;
 }
 const opt=(c,cnt)=>`<button type="button" class="op" data-c="${esc(c.name)}" aria-pressed="${st.comm.has(c.name)}"><span class="ck">${st.comm.has(c.name)?'✓':''}</span>${esc(c.name)}${c.name===st.home?.comm?' <i>(yours)</i>':''}<b>${cnt[c.name]||0}</b></button>`;
-// remove tags straight from the bar
-document.addEventListener('click',e=>{const rc=e.target.closest('[data-rc]'),rt=e.target.closest('[data-rt]');
- if(rc){e.preventDefault();const n=rc.dataset.rc;n==='*'?st.comm.clear():st.comm.delete(n);st.view='custom';if(!st.comm.size)st.view='all';render();return}
- if(rt){e.preventDefault();const n=rt.dataset.rt;n==='*'?st.sel.clear():st.sel.delete(n);render();return}
+// close the menus when clicking elsewhere
+document.addEventListener('click',e=>{
  if(!e.target.isConnected)return;for(const d of document.querySelectorAll('details.dd[open]'))if(!d.contains(e.target))d.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const d of document.querySelectorAll('details.dd[open]'))d.open=false});
 $('cdone').onclick=()=>$('ddc').open=false;$('tdone').onclick=()=>$('ddt').open=false;$('tclr').onclick=()=>{st.sel.clear();render()};

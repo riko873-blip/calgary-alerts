@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Community Impacts · Calgary</title>
+<meta name="description" content="Enter a Calgary address and a radius to see City of Calgary traffic incidents, construction, detours, development applications, water main breaks, 311 requests and City news near it, each linked to its source.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:6px}
+.loc{display:flex;align-items:center;gap:8px}
+.cats{display:flex;flex-wrap:wrap;gap:10px 22px;margin:4px 0 16px}
+.cg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gh{align-items:center;border:0;background:none;padding:0 6px 0 0;font-weight:700;display:flex;gap:6px}
+.gh .n{font-weight:500;color:var(--mute)}
+.gh:hover,.gh[aria-pressed=true]{background:none;text-decoration:underline;text-underline-offset:4px}
+.lay{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.bar{display:flex;gap:8px;margin-bottom:12px}.bar input{flex:1}
+.morebtn{width:100%;margin-top:10px;min-height:46px}
+.rows:empty{display:none}.rows>li.none{display:block;color:var(--mute)}
+@media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.mapc{order:-1}
+.filters{gap:8px;flex-wrap:nowrap}.filters .f{flex:1;font-size:0;gap:0}.filters .f select{flex:1}.loc{padding:0 11px}.loc span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cats{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:4px var(--gut) 10px;scrollbar-width:none}.cg{flex-wrap:nowrap;flex:none}.cg .gh{white-space:nowrap}
+#map{height:36vh}}
+</style>
+<script src="default.js"></script>
+<script src="site.js"></script>
+<script src="autocomplete.js"></script>
+<script src="notices.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
+ </form>
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Community Impacts</h1><p class="lede" id="lede">City notices around your address: traffic, construction, developments, permits, water main breaks and 311 requests.</p></div></div>
+ <div class="filters">
+  <label class="f">Within<select id="radius"><option value="250">250 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option><option value="2000">2 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label>
+  <label class="f">From<select id="days"><option value="7">Last 7 Days</option><option value="30" selected>Last 30 Days</option><option value="90">Last 90 Days</option><option value="365">Last Year</option></select></label>
+  <button type="button" id="me" class="loc"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#locate"/></svg><span>Use My Location</span></button>
+ </div>
+ <div class="selhint" id="selhint"></div>
+ <div class="cats" id="cats"></div>
+ <div class="lay">
+  <div class="res">
+   <p class="status" id="status" aria-live="polite">Enter an address above to begin, or tap anywhere on the map.</p>
+   <div class="bar"><input id="q" type="search" placeholder="Filter these results" aria-label="Filter these results"><select id="sort" aria-label="Sort"><option value="date">Newest First</option><option value="dist">Closest First</option></select></div>
+   <ol class="rows" id="list"></ol><button type="button" class="morebtn" id="more" hidden>Show More</button>
+   <p class="note">Power and gas outages aren't on this page, because ENMAX and ATCO don't publish them as open data. Check <a class="ext" href="https://www.enmax.com/outages" target="_blank" rel="noopener">ENMAX power outages</a> or see <a href="links.html">Other Useful Links</a>.</p>
+  </div>
+  <div class="mapc"><div id="map" role="region" aria-label="Map of community impacts"></div></div>
+ </div>
+</main>
+<footer class="foot">Data: <a href="https://data.calgary.ca" target="_blank" rel="noopener">City of Calgary Open Data</a> (live queries), <a href="https://newsroom.calgary.ca" target="_blank" rel="noopener">City newsroom</a>. Geocoding © OpenStreetMap contributors via Nominatim. Map tiles © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {SOURCES,load,ago,km,gmaps}=YYC_NOTICES,icon=YYC_ICON;
+
+const state={center:null,label:'',items:[],enabled:{},counts:{},errors:{},community:'',streets:[]};
+let SEL=new Set();
+try{const s=JSON.parse(localStorage.getItem('yycAlerts')||'{}');SEL=new Set(s.sel||[]);if(s.addr)$('addr').value=s.addr;if(s.radius)$('radius').value=s.radius;if(s.days)$('days').value=s.days}catch(e){}
+// Include model: nothing selected = show everything; selecting types shows only those.
+const applySel=()=>SOURCES.forEach(s=>state.enabled[s.key]=!SEL.size||SEL.has(s.key));
+try{const sh=window.YYC_SHARE?.params?.show;if(sh){SEL=new Set(sh.split(',').filter(k=>SOURCES.some(s=>s.key===k)))}}catch(e){}
+applySel();
+window.YYC_SHARE&&YYC_SHARE.apply();
+window.YYC_SHARE_EXTRA=()=>({show:[...SEL].join(',')});
+const save=()=>{try{localStorage.setItem('yycAlerts',JSON.stringify({sel:[...SEL],addr:$('addr').value,radius:$('radius').value,days:$('days').value}))}catch(e){}};
+
+
+// Map
+const map=L.map('map',{zoomControl:true}).setView([51.045,-114.065],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+const layer=L.layerGroup().addTo(map);let ring,home;const markers={};
+map.on('click',e=>{setCenter([e.latlng.lat,e.latlng.lng],'Map point '+e.latlng.lat.toFixed(4)+', '+e.latlng.lng.toFixed(4));reverse(e.latlng.lat,e.latlng.lng);run()});
+
+$('radius').onchange=()=>{save();if(state.center){ring.setRadius(+$('radius').value);map.fitBounds(ring.getBounds(),{padding:[20,20]});run()}};
+$('days').onchange=()=>{save();if(state.center)run()};
+let shown=40; // the list grows by 40 at a time; the map always shows everything
+const fresh=()=>{shown=40;render()};
+$('q').oninput=fresh;$('sort').onchange=fresh;$('more').onclick=()=>{shown+=40;render()};
+
+$('f').addEventListener('submit',async e=>{e.preventDefault();save();await geocode($('addr').value.trim())&&run()});
+const me=$('me');me.onclick=()=>{if(!navigator.geolocation){status('Location is not available in this browser.');return}
+ status('Finding your location…');navigator.geolocation.getCurrentPosition(p=>{setCenter([p.coords.latitude,p.coords.longitude],'Your location');reverse(p.coords.latitude,p.coords.longitude);run()},()=>status('Could not get your location. Type an address instead.'),{timeout:10000})};
+
+// "99 Panora Cl NW" rather than the full OpenStreetMap address
+const place=()=>String(state.label).split(',').slice(0,/^\d+\w?$/.test(String(state.label).split(',')[0].trim())?2:1).join(' ');
+function status(h){$('status').innerHTML=h}
+function setCenter(c,label){state.center=c;state.label=label;
+ if(home)home.remove();if(ring)ring.remove();
+ home=L.marker(c,{title:label,icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
+ ring=L.circle(c,{radius:+$('radius').value,className:'ringp',weight:2,fillOpacity:.05}).addTo(map);
+ map.fitBounds(ring.getBounds(),{padding:[20,20]})}
+
+async function geocode(q){
+ if(!q)return false;status('Finding <b>'+esc(q)+'</b>…');
+ const pk=window.YYC_PICK;if(pk&&pk.label===q&&isFinite(pk.lat)){setCenter([pk.lat,pk.lon],pk.label+', Calgary');reverse(pk.lat,pk.lon);return true}
+ const qq=/calgary/i.test(q)?q:q+', Calgary, Alberta';
+ const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:qq,format:'jsonv2',addressdetails:1,limit:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
+ try{const r=await (await fetch(u,{headers:{'Accept-Language':'en'}})).json();
+  if(!r.length){status('Could not find that address in Calgary. Try adding the quadrant, like “NW”, or click the map.');return false}
+  const a=r[0];setCenter([+a.lat,+a.lon],a.display_name);readAddr(a.address);return true}
+ catch(e){status('The address lookup service did not respond. Click the map to choose a spot instead.');return false}}
+async function reverse(la,lo){try{const a=await (await fetch('https://nominatim.openstreetmap.org/reverse?'+new URLSearchParams({lat:la,lon:lo,format:'jsonv2',addressdetails:1,zoom:18}))).json();if(a?.address){state.label=a.display_name;readAddr(a.address);render()}}catch(e){}}
+function readAddr(a){state.community=(a?.neighbourhood||a?.suburb||a?.quarter||'').toLowerCase();
+ state.streets=a?.road?[a.road.toLowerCase().replace(/\b(street|avenue|road|drive|trail|boulevard|way|crescent|close|court)\b.*$/,'').trim()]:[]}
+
+let runId=0;
+async function run(){
+ const id=++runId;const r=+$('radius').value,days=+$('days').value;
+ state.items=[];state.counts={};state.errors={};
+ status(`Loading City data within <b>${km(r)}</b> of <b>${esc(place())}</b>…`);renderCats();render();
+ await Promise.all(SOURCES.map(async s=>{
+  try{const its=await load(s,state.center,r,days,()=>id!==runId);if(id!==runId)return;state.items.push(...its);state.counts[s.key]=its.length}
+  catch(e){if(id!==runId)return;state.errors[s.key]=e.message||'failed';state.counts[s.key]=0}
+  if(id===runId){renderCats();render()}
+ }));
+ if(id!==runId)return;
+ const total=state.items.filter(i=>state.enabled[i.src.key]).length;
+ const errs=Object.keys(state.errors).length;
+ status(`<b>${total}</b> notices within <b>${km(r)}</b> of <b>${esc(place())}</b>, ${$('days').selectedOptions[0].text.toLowerCase()}.${errs?` ${errs} source${errs>1?'s':''} did not respond.`:''}`);
+}
+
+const GROUPS=[['Getting Around',['traffic','detour','roadproj']],['Development',['notice','dp','landuse','bp']],['Utilities And 311',['water','311']]];
+const byKey=k=>SOURCES.find(s=>s.key===k);
+function pick(keys){SEL=new Set(keys);applySel();save();shown=40;renderCats();render()}
+function renderCats(){
+ const sum=keys=>keys.reduce((a,k)=>a+(typeof state.counts[k]==='number'?state.counts[k]:0),0);
+ $('cats').innerHTML=GROUPS.map(([g,keys],gi)=>{const all=keys.every(k=>SEL.has(k));
+  return `<div class="cg" role="group" aria-label="${g}"><button type="button" class="gh" data-g="${gi}" aria-pressed="${all}" title="${all?'Unselect':'Select'} all of ${g}">${g}<span class="n">${state.center?sum(keys):''}</span></button>`+
+  keys.map(k=>{const s=byKey(k),er=state.errors[k];return `<button type="button" class="chip${SEL.size&&!SEL.has(k)?' dim':''}" style="--c:${s.color}" data-k="${k}" aria-pressed="${SEL.has(k)}"${er?` title="Did not load: ${esc(er)}"`:''}><span class="tile">${icon(s.icon)}</span>${s.label}<span class="n">${er?'<span class="warn">Failed</span>':state.counts[k]??''}</span></button>`}).join('')+'</div>'}).join('');
+ $('selhint').innerHTML=SEL.size?`<b>${SEL.size} type${SEL.size>1?'s':''} selected</b><button type="button">Clear Selection</button>`:'Showing every type. Pick any to narrow it down.';
+ const c=$('selhint').querySelector('button');if(c)c.onclick=()=>pick([]);
+ for(const b of $('cats').querySelectorAll('.chip'))b.onclick=()=>{const k=b.dataset.k;SEL.has(k)?SEL.delete(k):SEL.add(k);pick([...SEL])};
+ for(const b of $('cats').querySelectorAll('.gh'))b.onclick=()=>{const keys=GROUPS[b.dataset.g][1],all=keys.every(k=>SEL.has(k));for(const k of keys)all?SEL.delete(k):SEL.add(k);pick([...SEL])};
+}
+
+function render(){
+ const q=$('q').value.trim().toLowerCase();
+ let it=state.items.filter(i=>state.enabled[i.src.key]&&(!q||(i.title+' '+i.sub+' '+i.src.label).toLowerCase().includes(q)));
+ it.sort($('sort').value==='dist'?(a,b)=>a.d-b.d:(a,b)=>(b.date||0)-(a.date||0)||a.d-b.d);
+ layer.clearLayers();
+ for(const i of it){const m=L.circleMarker(i.pt,{radius:7,color:'#fff',weight:2,fillColor:i.src.color,fillOpacity:.95}).bindPopup(`<b>${esc(i.title)}</b><br>${esc(i.src.label)} · ${km(i.d)} away<br>${i.links[0]?`<a href="${esc(i.links[0][1])}" target="_blank" rel="noopener">${esc(i.links[0][0])}</a>`:''}`);
+  m.on('click',()=>{const n=it.indexOf(i);if(n>=shown){shown=n+1;render();markers[i.uid].openPopup()}const el=document.getElementById(i.uid);if(el){el.scrollIntoView({block:'nearest',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}});
+  m.addTo(layer);markers[i.uid]=m}
+ if(!state.center){$('list').innerHTML='';return}
+ $('list').innerHTML=it.length?it.slice(0,shown).map(i=>`<li id="${i.uid}" style="--c:${i.src.color}"><span class="tile">${icon(i.src.icon)}</span><div class="b">
+  <button type="button" class="t" data-u="${i.uid}" title="Show on the map">${esc(i.title||'Untitled')}</button>
+  <div class="meta"><span class="k">${esc(i.src.label)}</span><span>${km(i.d)} away</span>${i.date?`<span>${esc(ago(i.date))}</span>`:''}</div>
+  ${i.sub?`<div class="s">${esc(i.sub)}</div>`:''}
+  ${i.body?`<div class="s">${esc(i.body.length>220?i.body.slice(0,220)+'…':i.body)}</div>`:''}
+  <div class="links">${i.details?.some(x=>x[1])?`<details class="dt"><summary>Details</summary><dl>${i.details.filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`:''}${i.links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${gmaps(i.pt[0],i.pt[1])}" target="_blank" rel="noopener">Google Maps</a></div></div></li>`).join('')
+  :`<li class="none">${Object.keys(state.counts).length<SOURCES.length?'Loading…':'Nothing matches within this radius and time window. Try a larger radius, a longer time window, or clear the selection.'}</li>`;
+ $('more').hidden=it.length<=shown;$('more').textContent=`Show ${Math.min(40,it.length-shown)} More Of ${it.length}`;
+ for(const t of $('list').querySelectorAll('.t'))t.onclick=()=>{const m=markers[t.dataset.u];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup();if(matchMedia('(max-width:999px)').matches)$('map').scrollIntoView({block:'center',behavior:'smooth'})}};
+}
+
+
+renderCats();
+if($('addr').value)geocode($('addr').value).then(ok=>ok&&run());
+}
+</script>
+<script src="info.js"></script>
+</body>
+</html>

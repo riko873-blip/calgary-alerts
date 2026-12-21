@@ -2,64 +2,90 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Elected Officials · Calgary</title>
+<meta name="description" content="Your City councillor and mayor, Alberta MLA and federal MP for any Calgary address, with photos, contact details and links.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}.lay>div:last-child{position:sticky;top:16px}
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.rep{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;align-content:start}
+.rep img,.rep .ph{width:92px;height:116px;object-fit:cover;border-radius:10px;background:var(--sunk);display:grid;place-items:center;font-size:1.75rem;font-weight:750;color:var(--mute);margin:0}
+.rep .lv{display:none}.rep .role{font-weight:600;color:var(--mute);display:flex;align-items:center;gap:7px;font-size:.9375rem}.rep .role::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.rep .nm{font-size:1.25rem;font-weight:750;line-height:1.2;margin:2px 0}.rep .dist{color:var(--mute);font-size:.9375rem}
+.rep .party{font-size:.9375rem;color:var(--mute)}
+.rep .ct{font-size:.9375rem;margin-top:8px;display:grid;gap:3px}.rep .ct a{font-weight:600;overflow-wrap:anywhere}.rep .ct span{color:var(--mute)}
+.bchips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.bchips button{display:flex;align-items:center;gap:8px;padding:0 13px 0 10px}
+.bchips i{width:14px;height:14px;border-radius:4px;border:2px solid var(--c)}.bchips [aria-pressed=true] i{background:var(--c)}.bchips [aria-pressed=true]{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#map{height:min(calc(100vh - 160px),640px);position:relative;top:0}
+@media(max-width:1199px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:last-child{position:static}#map{height:44vh}}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <script src="yyc.js"></script>
-<meta name="description" content="Your City councillor and mayor, Alberta MLA and federal MP for any Calgary address, with photos, contact details and links.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="base.css">
-<style>
-.lay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}}
-.reps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:640px){.reps{grid-template-columns:minmax(0,1fr)}}
-.rep{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;border-top:5px solid var(--c);align-content:start}
-.rep img,.rep .ph{width:76px;height:96px;object-fit:cover;border-radius:10px;background:var(--sea);display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--mute)}
-.rep .lv{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
-.rep .role{font-size:13px;font-weight:800;color:var(--c);text-transform:capitalize}
-.rep .nm{font-size:19px;font-weight:800;line-height:1.15;margin:1px 0}
-.rep .dist{font-size:14px;color:var(--mute)}
-.rep .party{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
-.rep .ct{font-size:14px;margin-top:6px;display:grid;gap:2px}
-.rep .ct a{color:var(--accent);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
-.rep .ct span{color:var(--mute)}
-.rep .links{margin-top:6px}.rep .links a{font-size:13px}
-.rep .ct .off{font-size:13px}
-#map{height:min(calc(100vh - 120px),620px);min-height:360px;border-radius:14px;border:1px solid var(--line)}
-.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.bchips button{min-height:34px;font-size:14px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 12px}
-.bchips button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
-.bchips button[aria-pressed=false]{opacity:.55}
-.bchips i{width:12px;height:12px;border-radius:3px;background:var(--c)}
-.lay>div:last-child{position:sticky;top:12px}
-@media(max-width:1100px){.lay>div:last-child{position:static;order:-1}}
-</style>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html" aria-current="page">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>Elected Officials</h1>
- <p class="lede">Who represents any Calgary address at City Hall, in the Alberta Legislature and in Parliament, with photos, contact details and links.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 800 Macleod Trail SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<main class="wrap">
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Elected Officials</h1><p class="lede" id="lede">Who represents any Calgary address at City Hall, in the Alberta Legislature and in Parliament, with photos, contact details and links.</p></div></div>
  <p class="status" id="status">Enter an address, or click the map, to see who represents it.</p>
  <div class="lay"><div id="out"></div><div><div class="bchips" id="bchips" hidden></div><div id="map" role="region" aria-label="Map of electoral boundaries"></div><p class="note" id="bnote">Pick a boundary above the map to see it.</p></div></div>
 </main>
-<footer class="wrap">Data: <a href="https://represent.opennorth.ca/" target="_blank" rel="noopener">Represent by Open North</a> (councillors, MLAs and MPs, compiled from official sources), City of Calgary Open Data (Ward Boundaries). Map © OpenStreetMap contributors. Not an official government product. Check the official sites for the latest contact details.</footer>
+<footer class="foot">Data: <a href="https://represent.opennorth.ca/" target="_blank" rel="noopener">Represent by Open North</a> (councillors, MLAs and MPs, compiled from official sources), City of Calgary Open Data (Ward Boundaries). Map © OpenStreetMap contributors. Not an official government product. Check the official sites for the latest contact details.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -68,7 +94,7 @@ const map=L.map('map').setView([51.045,-114.065],10);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
 const LV=[
- {k:'City',t:'City Hall',c:'#d6127e',m:r=>/calgary city council/i.test(r.representative_set_name),order:r=>/mayor/i.test(r.elected_office)?1:0},
+ {k:'City',t:'City Hall',c:'#b8166f',m:r=>/calgary city council/i.test(r.representative_set_name),order:r=>/mayor/i.test(r.elected_office)?1:0},
  {k:'Prov',t:'Province of Alberta',c:'#1565c0',m:r=>/legislative assembly of alberta/i.test(r.representative_set_name)},
  {k:'Fed',t:'Parliament of Canada',c:'#c62828',m:r=>/house of commons/i.test(r.representative_set_name)}];
 const tel=t=>t?`<a href="tel:${esc(t.replace(/[^\d+]/g,''))}">${esc(t.replace(/^1\s/,''))}</a>`:'';
@@ -108,14 +134,14 @@ function card(r,lv,ward){
   <div class="links">${links.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div></div></article>`}
 async function go(p){
  const id=++runId;$('status').textContent='Looking up representatives…';$('out').innerHTML='';layer.clearLayers();
- L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);map.setView([p.lat,p.lon],13);
+ L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(layer);map.setView([p.lat,p.lon],13);
  const wardP=YYC.soda('tz8z-hyaz',{$where:`intersects(multipolygon, 'POINT (${p.lon} ${p.lat})')`,$limit:1}).catch(()=>[]);
  let list;try{list=await reps(p)}catch(e){if(id!==runId)return;$('status').textContent='Representatives could not be loaded right now ('+e.message+'). Please try again shortly.';return}
  const w=(await wardP)[0];if(id!==runId)return;
  // Boundary toggles: one per elected official (ward, city limits, MLA district, MP riding)
  const B=[];const wardRep=list.find(r=>/councillor/i.test(r.elected_office)),mayorRep=list.find(r=>/mayor/i.test(r.elected_office)&&/calgary/i.test(r.representative_set_name)),
   mla=list.find(r=>/legislative assembly of alberta/i.test(r.representative_set_name)),mp=list.find(r=>/house of commons/i.test(r.representative_set_name));
- if(wardRep||w)B.push({k:'ward',t:`City Ward${w?' '+w.ward_num:''}`,c:'#d6127e',who:wardRep?.name,geo:w?.multipolygon,path:wardRep?.related?.boundary_url});
+ if(wardRep||w)B.push({k:'ward',t:`City Ward${w?' '+w.ward_num:''}`,c:'#b8166f',who:wardRep?.name,geo:w?.multipolygon,path:wardRep?.related?.boundary_url});
  if(mayorRep)B.push({k:'city',t:'City Of Calgary',c:'#6a1b9a',who:mayorRep.name,path:mayorRep.related?.boundary_url});
  if(mla)B.push({k:'mla',t:'Provincial District',c:'#1565c0',who:mla.name,sub:mla.district_name,path:mla.related?.boundary_url});
  if(mp)B.push({k:'mp',t:'Federal Riding',c:'#c62828',who:mp.name,sub:mp.district_name,path:mp.related?.boundary_url});

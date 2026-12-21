@@ -2,48 +2,83 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Other Useful Links · Calgary</title>
+<meta name="description" content="Handy links for Calgary residents: outages, City services, property tax, getting around, health and safety, and civic life.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<script src="default.js"></script>
-<script src="site.js"></script>
-<meta name="description" content="Handy links for Calgary residents: outages, City services, property tax, getting around, health and safety, and civic life.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="base.css">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
 <style>
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start;padding:16px 0 30px}
-.lg{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:12px 14px}
-.lg h2{font-size:17px;margin:0 0 6px;text-transform:capitalize}
-.lg .note{font-size:13px;color:var(--mute);margin:0 0 6px}
-.ll{display:grid}
-.ll a{display:grid;gap:0;padding:7px 2px;border-top:1px solid var(--line);text-decoration:none;color:inherit}
-.ll a:first-child{border-top:0}
-.ll a b{font-size:15px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-transform:capitalize}
-.ll a[target=_blank] b::after{content:" ↗";font-size:.85em}
-.ll a span{font-size:13px;color:var(--mute)}
+.lgrid{columns:330px;column-gap:16px}
+.lg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 18px 8px;margin-bottom:16px;break-inside:avoid}
+.lg h2{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lg h2 .i{color:var(--accent)}.lg .note{margin:0 0 6px}
+.ll a{display:grid;padding:9px 0;border-top:1px solid var(--line);text-decoration:none}.ll a:first-child{border:0}
+.ll b{text-decoration:underline;text-underline-offset:3px;text-transform:capitalize;font-weight:650}.ll a[target=_blank] b::after{content:"↗";font-size:.8em;margin-left:.25em;display:inline-block}.ll span{font-size:.875rem;color:var(--mute)}
 .ll a:hover b{text-decoration-thickness:2px}
 </style>
+<script src="default.js"></script>
+<script src="site.js"></script>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html" aria-current="page">Other Useful Links</a></nav>
- <h1>Other Useful Links</h1>
- <p class="lede">Handy places to go for things this site can't show live, like power outages, plus everyday City, health and civic services for Calgary residents.</p>
-</div></header>
-<main class="wrap"><div class="lgrid">
-<section class="lg" style="--c:#e0362c"><h2>Outages And Service Changes</h2><p class=note>Live status for these isn’t available as open data, so open them directly.</p><div class="ll"><a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b><span>Current outages and outage map</span></a><a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b><span>What to do and who to call</span></a><a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit service updates</b><span>Detours, delays and CTrain disruptions</span></a><a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b><span>Road closures and conditions</span></a><a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b><span>Traffic cameras and travel tools</span></a><a href="https://511.alberta.ca/" target="_blank" rel="noopener"><b>511 Alberta</b><span>Highway conditions, closures and cameras</span></a></div></section>
-<section class="lg" style="--c:#0a84c6"><h2>City Services</h2><div class="ll"><a href="https://www.calgary.ca/311.html" target="_blank" rel="noopener"><b>311 Calgary</b><span>Report a problem or request a City service</span></a><a href="https://www.calgary.ca/waste/what-goes-where.html" target="_blank" rel="noopener"><b>What Goes Where?</b><span>Which cart or drop-off each item goes in</span></a><a href="https://www.calgary.ca/pets/licences.html" target="_blank" rel="noopener"><b>Pet licences</b><span>Buy or renew a cat or dog licence</span></a><a href="https://www.calgary.ca/parks-rec-programs/registration.html" target="_blank" rel="noopener"><b>Recreation program registration</b><span>Swimming, skating, camps and classes</span></a><a href="https://calgarylibrary.ca/" target="_blank" rel="noopener"><b>Calgary Public Library</b><span>Catalogue, events and library card</span></a><a href="https://dmap.calgary.ca/" target="_blank" rel="noopener"><b>Development map (DMap)</b><span>Development and permit applications near you</span></a></div></section>
-<section class="lg" style="--c:#f08a00"><h2>Property And Taxes</h2><div class="ll"><a href="https://www.calgary.ca/property-owners/taxes.html" target="_blank" rel="noopener"><b>Property assessment and tax</b><span>Assessments, tax bills and payment options</span></a><a href="https://www.calgary.ca/property-owners/taxes/tipp-instalment-payments.html" target="_blank" rel="noopener"><b>TIPP monthly tax payments</b><span>Pay your property tax monthly</span></a><a href="https://ucahelps.alberta.ca/" target="_blank" rel="noopener"><b>Utility Consumer Advocate</b><span>Compare and get help with power and gas bills</span></a></div></section>
-<section class="lg" style="--c:#3a6ea5"><h2>Getting Around</h2><div class="ll"><a href="https://www.calgarytransit.com/" target="_blank" rel="noopener"><b>Calgary Transit</b><span>Trip planner, routes and fares</span></a><a href="https://www.calgaryparking.com/" target="_blank" rel="noopener"><b>Calgary Parking</b><span>ParkPlus zones, permits and payment</span></a><a href="https://www.yyc.com/" target="_blank" rel="noopener"><b>Calgary International Airport (YYC)</b><span>Flight status and parking</span></a></div></section>
-<section class="lg" style="--c:#7b2cbf"><h2>Health And Safety</h2><div class="ll"><a href="tel:911"><b>Emergency: 911</b><span>Police, fire or ambulance</span></a><a href="tel:4032661234"><b>Police non-emergency: 403-266-1234</b><span>Calgary Police Service</span></a><a href="tel:811"><b>Health Link: 811</b><span>24/7 nurse advice</span></a><a href="https://www.albertahealthservices.ca/waittimes/waittimes.aspx" target="_blank" rel="noopener"><b>Emergency department wait times</b><span>Estimated waits at Calgary hospitals</span></a><a href="https://www.alberta.ca/about-emergency-alerts" target="_blank" rel="noopener"><b>Alberta Emergency Alert</b><span>Sign up and see current alerts</span></a><a href="https://www.calgary.ca/cema.html" target="_blank" rel="noopener"><b>Calgary Emergency Management</b><span>Preparing for emergencies</span></a><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener"><b>Fire bans and advisories</b><span>Current City fire ban status</span></a></div></section>
-<section class="lg" style="--c:#1b7f5a"><h2>Civic Life And Community</h2><div class="ll"><a href="https://www.electionscalgary.ca/" target="_blank" rel="noopener"><b>Elections Calgary</b><span>Municipal elections and voter information</span></a><a href="https://www.elections.ab.ca/" target="_blank" rel="noopener"><b>Elections Alberta</b><span>Provincial voter registration</span></a><a href="https://www.elections.ca/" target="_blank" rel="noopener"><b>Elections Canada</b><span>Federal voter registration</span></a><a href="https://calgarycommunities.com/" target="_blank" rel="noopener"><b>Federation of Calgary Communities</b><span>Find and support your community association</span></a><a href="https://ab.211.ca/" target="_blank" rel="noopener"><b>211 Alberta</b><span>Help finding community and social services</span></a><a href="https://www.calgaryfoodbank.com/" target="_blank" rel="noopener"><b>Calgary Food Bank</b><span>Get or give food</span></a></div></section>
-</div></main>
-<footer class="wrap">Links go to official City of Calgary, Government of Alberta and other organizations' sites. Not an official City of Calgary product.</footer>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top bare">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Other Useful Links</h1><p class="lede" id="lede">Handy places to go for things this site can't show live, like power outages, plus everyday City, health and civic services for Calgary residents.</p></div></div>
+<div class="lgrid">
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#alert"/></svg>Outages And Service Changes</h2><p class="note">Live status for these isn’t available as open data, so open them directly.</p><div class="ll"><a href="https://www.enmax.com/outages" target="_blank" rel="noopener"><b>ENMAX power outages</b><span>Current outages and outage map</span></a><a href="https://calgary.ca/emergencies/gas-outage-leak.html" target="_blank" rel="noopener"><b>Gas outage or leak</b><span>What to do and who to call</span></a><a href="https://calgarytransit.com/service-updates.html" target="_blank" rel="noopener"><b>Calgary Transit service updates</b><span>Detours, delays and CTrain disruptions</span></a><a href="https://calgary.ca/roads/conditions/traffic" target="_blank" rel="noopener"><b>City traffic report</b><span>Road closures and conditions</span></a><a href="https://calgary.ca/planyourtrip" target="_blank" rel="noopener"><b>Plan your trip</b><span>Traffic cameras and travel tools</span></a><a href="https://511.alberta.ca/" target="_blank" rel="noopener"><b>511 Alberta</b><span>Highway conditions, closures and cameras</span></a></div></section>
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#house2"/></svg>City Services</h2><div class="ll"><a href="https://www.calgary.ca/311.html" target="_blank" rel="noopener"><b>311 Calgary</b><span>Report a problem or request a City service</span></a><a href="https://www.calgary.ca/waste/what-goes-where.html" target="_blank" rel="noopener"><b>What Goes Where?</b><span>Which cart or drop-off each item goes in</span></a><a href="https://www.calgary.ca/pets/licences.html" target="_blank" rel="noopener"><b>Pet licences</b><span>Buy or renew a cat or dog licence</span></a><a href="https://www.calgary.ca/parks-rec-programs/registration.html" target="_blank" rel="noopener"><b>Recreation program registration</b><span>Swimming, skating, camps and classes</span></a><a href="https://calgarylibrary.ca/" target="_blank" rel="noopener"><b>Calgary Public Library</b><span>Catalogue, events and library card</span></a><a href="https://dmap.calgary.ca/" target="_blank" rel="noopener"><b>Development map (DMap)</b><span>Development and permit applications near you</span></a></div></section>
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property And Taxes</h2><div class="ll"><a href="https://www.calgary.ca/property-owners/taxes.html" target="_blank" rel="noopener"><b>Property assessment and tax</b><span>Assessments, tax bills and payment options</span></a><a href="https://www.calgary.ca/property-owners/taxes/tipp-instalment-payments.html" target="_blank" rel="noopener"><b>TIPP monthly tax payments</b><span>Pay your property tax monthly</span></a><a href="https://ucahelps.alberta.ca/" target="_blank" rel="noopener"><b>Utility Consumer Advocate</b><span>Compare and get help with power and gas bills</span></a></div></section>
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#bus"/></svg>Getting Around</h2><div class="ll"><a href="https://www.calgarytransit.com/" target="_blank" rel="noopener"><b>Calgary Transit</b><span>Trip planner, routes and fares</span></a><a href="https://www.calgaryparking.com/" target="_blank" rel="noopener"><b>Calgary Parking</b><span>ParkPlus zones, permits and payment</span></a><a href="https://www.yyc.com/" target="_blank" rel="noopener"><b>Calgary International Airport (YYC)</b><span>Flight status and parking</span></a></div></section>
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#heart"/></svg>Health And Safety</h2><div class="ll"><a href="tel:911"><b>Emergency: 911</b><span>Police, fire or ambulance</span></a><a href="tel:4032661234"><b>Police non-emergency: 403-266-1234</b><span>Calgary Police Service</span></a><a href="tel:811"><b>Health Link: 811</b><span>24/7 nurse advice</span></a><a href="https://www.albertahealthservices.ca/waittimes/waittimes.aspx" target="_blank" rel="noopener"><b>Emergency department wait times</b><span>Estimated waits at Calgary hospitals</span></a><a href="https://www.alberta.ca/about-emergency-alerts" target="_blank" rel="noopener"><b>Alberta Emergency Alert</b><span>Sign up and see current alerts</span></a><a href="https://www.calgary.ca/cema.html" target="_blank" rel="noopener"><b>Calgary Emergency Management</b><span>Preparing for emergencies</span></a><a href="https://www.calgary.ca/safety/fire-bans.html" target="_blank" rel="noopener"><b>Fire bans and advisories</b><span>Current City fire ban status</span></a></div></section>
+<section class="lg"><h2><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Civic Life And Community</h2><div class="ll"><a href="https://www.electionscalgary.ca/" target="_blank" rel="noopener"><b>Elections Calgary</b><span>Municipal elections and voter information</span></a><a href="https://www.elections.ab.ca/" target="_blank" rel="noopener"><b>Elections Alberta</b><span>Provincial voter registration</span></a><a href="https://www.elections.ca/" target="_blank" rel="noopener"><b>Elections Canada</b><span>Federal voter registration</span></a><a href="https://calgarycommunities.com/" target="_blank" rel="noopener"><b>Federation of Calgary Communities</b><span>Find and support your community association</span></a><a href="https://ab.211.ca/" target="_blank" rel="noopener"><b>211 Alberta</b><span>Help finding community and social services</span></a><a href="https://www.calgaryfoodbank.com/" target="_blank" rel="noopener"><b>Calgary Food Bank</b><span>Get or give food</span></a></div></section>
+</div>
+</main>
+<footer class="foot">Links go to official City of Calgary, Government of Alberta and other organizations' sites. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 </body>
 </html>

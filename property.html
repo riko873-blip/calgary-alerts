@@ -2,120 +2,98 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Property Tax Lookup · Calgary</title>
+<meta name="description" content="Look up a Calgary property's City assessment, its assessment history, an estimated property tax bill and how it compares with nearby properties.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 18px;align-items:start}.mapc{position:sticky;top:16px;grid-row:span 2}#map{height:min(82vh,860px);position:relative;top:0}
+@media(min-width:1700px){.lay{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)}#colB{order:0}.mapc{order:1;grid-row:auto}}
+.card{margin-bottom:16px}
+.fig .v{font-size:1.875rem}.figs{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.split{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;margin:16px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:.9375rem}.legend>span{text-transform:capitalize}.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.bars{display:grid;gap:5px}.bar{display:grid;grid-template-columns:3em minmax(0,1fr) 5em;align-items:center;gap:10px;font-size:.9375rem;font-variant-numeric:tabular-nums}
+.bar .t{height:16px;background:var(--bar);border-radius:0 4px 4px 0}.bar.cur{font-weight:750}.bar.cur .t{background:var(--accent)}.bar .n{text-align:right}
+.comp .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.comp .row>span{text-transform:capitalize}
+.rank{height:10px;background:linear-gradient(90deg,#2f9e68,#e5c02b,#cf4436);border-radius:4px;position:relative;margin:18px 0 4px}.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--panel)}
+.tl a{display:grid;padding:9px 0;border-top:1px solid var(--line);text-decoration:none}.tl a:first-child{border:0;padding-top:0}.tl b{text-decoration:underline;text-underline-offset:3px;text-transform:capitalize;font-weight:650}.tl span{font-size:.875rem;color:var(--mute)}
+.pick{display:grid;gap:6px;margin-bottom:12px}.pick button{text-align:left;min-height:46px;text-transform:none}
+@media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.mapc{position:static;grid-row:auto}#map{height:38vh}#colB{order:3}}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
-<meta name="description" content="Look up a Calgary property's City assessment, its assessment history, an estimated property tax bill and how it compares with nearby properties.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
---line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-header{background:var(--sea);padding:12px 24px 16px}
-.wrap{max-width:2200px;margin:0 auto}
-nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
-nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
-nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
-.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.f{display:grid;gap:4px;font-size:13px;font-weight:600}
-input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-#addr{width:100%}
-.grow{flex:1 1 320px}
-button{cursor:pointer;font-weight:600}
-button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;padding:16px 24px 40px}
-@media(min-width:1500px){main{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr)}}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
-@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
-.leaflet-container{font:inherit;background:var(--sea)}
-@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
-.status{font-size:14px;color:var(--mute);margin:0 0 12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
-.card h2{font-size:19px;margin:0 0 10px}
-.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
-.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
-.fig .l{font-size:13px;color:var(--mute);display:block}
-.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.fig .d{display:block;font-size:14px;font-weight:700}
-.up{color:#c0392b}.down{color:#1b7f5a}
-.fig.tax .v{color:var(--accent)}
-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
-dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
-.bars{display:grid;gap:4px}
-.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
-.bar .t{height:18px;background:var(--bar);border-radius:4px}
-.bar.cur .t{background:var(--accent)}
-.bar .n{text-align:right}
-.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
-.split i{display:block}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
-.legend b{font-variant-numeric:tabular-nums}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-.note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
-.comp .row:last-child{border:0}
-.comp .row b{font-variant-numeric:tabular-nums}
-.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
-.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
-.links{display:grid;gap:8px}
-.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
-.links a b{display:block;font-size:15px}
-.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
-footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
-.pick{display:grid;gap:6px;margin-top:8px}
-.pick button{text-align:left;min-height:40px;font-size:15px}
-.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
-.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
-.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
-.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
-/* Title Case for headings, titles, tabs, labels and buttons */
-h1,h2,h3,nav.tabs a,.f,button,.fig .l,.legend>span,.links a b,dt,.comp .row>span{text-transform:capitalize}
-.links a[target=_blank] b::after{content:" ↗";font-size:.85em;color:var(--accent)}
-</style>
+<script src="yyc.js"></script>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html" aria-current="page">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>Property Tax Lookup</h1>
- <p class="lede">Look up any Calgary property's City assessment, its value history, an estimate of this year's property tax, and how it compares with similar properties nearby.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 15 Deermeade Place SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<main class="wrap">
- <div><div id="map" role="region" aria-label="Map of the property and nearby parcels"></div></div>
- <div id="colA"><p class="status" id="status">Enter an address, or click a property on the map.</p><div id="main"></div></div>
- <div id="colB"></div>
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Property Tax Lookup</h1><p class="lede" id="lede">Look up any Calgary property's City assessment, its value history, an estimate of this year's property tax, and how it compares with similar properties nearby.</p></div></div>
+ <div class="lay"><div id="colA"><p class="status" id="status" aria-live="polite">Enter an address above, or tap a property on the map.</p><div id="main2"></div></div>
+ <div class="mapc"><div id="map" role="region" aria-label="Map of the property and nearby parcels"></div></div>
+ <div id="colB"></div></div>
 </main>
-<footer class="wrap">Assessments: City of Calgary Open Data (current year and historical property assessments). Tax rates: City of Calgary 2026 and 2025 published rates. Tax figures are estimates only; your tax notice and myTax are the official amounts. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
-
+<footer class="foot">Assessments: City of Calgary Open Data (current year and historical property assessments). Tax rates: City of Calgary 2026 and 2025 published rates. Tax figures are estimates only; your tax notice and myTax are the official amounts. Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const SODA='https://data.calgary.ca/resource/';
 const CUR='4bsw-nn7w',HIST='4ur7-wsgc';
-// City of Calgary published tax rates (City + Province), from calgary.ca historical tax rates page.
-const RATES={2026:{res:[0.0038906,0.0027593],non:[0.0179986,0.0041502]},2025:{res:[0.0038706,0.0023097]}};
+const RATES=YYC.RATES;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
@@ -135,7 +113,7 @@ map.on('click',e=>byPoint(e.latlng.lat,e.latlng.lng));
 
 $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').value.trim();if(!a)return;
  try{localStorage.setItem('yycTaxAddr',a)}catch(x){}
- $('status').textContent='Looking up '+a+'…';$('main').innerHTML='';$('colB').innerHTML='';
+ $('status').textContent='Looking up '+a+'…';$('main2').innerHTML='';$('colB').innerHTML='';
  try{
   const n=normAddr(a);
   let rows=n?await q(CUR,{$where:`address = '${n.replace(/'/g,"''")}'`,$limit:5}):[];
@@ -154,8 +132,8 @@ async function byPoint(la,lo){$('status').textContent='Finding the property at t
   if(!rows.length){$('status').textContent='No assessed property at that spot. Click directly on a lot, or zoom in further.';map.setView([la,lo],Math.max(map.getZoom(),17));return}
   rows.length===1?show(rows[0]):choose(rows)}catch(x){$('status').textContent='The City data service did not respond.'}}
 function choose(rows){$('status').textContent='Several properties match. Pick one:';
- $('main').innerHTML='<div class="pick">'+rows.slice(0,20).map((r,i)=>`<button data-i="${i}">${esc(tc(r.address))} · ${esc(r.assessment_class_description||'')} · ${$$(num(r.assessed_value))}</button>`).join('')+'</div>';
- for(const b of $('main').querySelectorAll('button'))b.onclick=()=>show(rows[+b.dataset.i])}
+ $('main2').innerHTML='<div class="pick">'+rows.slice(0,20).map((r,i)=>`<button data-i="${i}">${esc(tc(r.address))} · ${esc(r.assessment_class_description||'')} · ${$$(num(r.assessed_value))}</button>`).join('')+'</div>';
+ for(const b of $('main2').querySelectorAll('button'))b.onclick=()=>show(rows[+b.dataset.i])}
 
 async function show(r){
  const val=num(r.assessed_value),res=num(r.re_assessed_value),non=num(r.nr_assessed_value)+num(r.fl_assessed_value);
@@ -164,22 +142,22 @@ async function show(r){
  $('status').textContent='';$('addr').value=tc(r.address);
  // map
  if(parcelLayer)parcelLayer.remove();
- if(r.multipolygon){parcelLayer=L.geoJSON(r.multipolygon,{style:{color:'#d6127e',weight:3,fillOpacity:.25}}).addTo(map);map.fitBounds(parcelLayer.getBounds(),{maxZoom:18,padding:[80,80]})}
- $('main').innerHTML=`<div class="card"><p class="addr">${esc(tc(r.address))}</p><p class="sub">${esc(tc(r.comm_name))} · ${esc(r.assessment_class_description||'')} · Roll ${esc(r.roll_number)}</p>
+ if(r.multipolygon){parcelLayer=L.geoJSON(r.multipolygon,{style:{className:'ringp',weight:3,fillOpacity:.3}}).addTo(map);map.fitBounds(parcelLayer.getBounds(),{maxZoom:18,padding:[80,80]})}
+ $('main2').innerHTML=`<div class="card"><p class="addr">${esc(tc(r.address))}</p><p class="sub">${esc(tc(r.comm_name))} · ${esc(r.assessment_class_description||'')} · Roll ${esc(r.roll_number)}</p>
   <div class="figs"><div class="fig"><span class="l">${year} assessed value</span><span class="v">${$$(val)}</span><span class="d" id="chg"></span></div>
   <div class="fig tax"><span class="l">Estimated ${year} property tax</span><span class="v">${$$(tax)}</span><span class="d" style="color:var(--mute)">about ${$$(tax/12)} a month</span></div></div>
-  <div class="split" aria-hidden="true"><i style="width:${cityT/tax*100||0}%;background:var(--accent)"></i><i style="width:${provT/tax*100||0}%;background:#7aa9b8"></i></div>
-  <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>City share <b>${$$(cityT)}</b></span><span><span class="sw" style="background:#7aa9b8"></span>Provincial education share <b>${$$(provT)}</b></span></div>
+  <div class="split" aria-hidden="true"><i style="width:${cityT/tax*100||0}%;background:var(--accent)"></i><i style="width:${provT/tax*100||0}%;background:var(--bar)"></i></div>
+  <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>City share <b>${$$(cityT)}</b></span><span><span class="sw" style="background:var(--bar)"></span>Provincial education share <b>${$$(provT)}</b></span></div>
   <p class="note">Estimate = assessed value × ${year} ${non&&!res?'non-residential':'residential'} tax rate (City ${(rate.res[0]*100).toFixed(5)}% + Province ${(rate.res[1]*100).toFixed(5)}%${non&&res?'; non-residential portion at the non-residential rate':''}). It leaves out local improvement levies, BRZ levies, exemptions and phase-ins, so your tax notice is the official figure.</p></div>
   <div class="card"><h2>Property details</h2><dl>${[['Roll number',r.roll_number],['Assessment class',r.assessment_class_description],['Property use code',r.sub_property_use],['Year built',num(r.year_of_construction)||''],['Lot size',num(r.land_size_sf)?`${Math.round(num(r.land_size_sf)).toLocaleString()} sq ft (${num(r.land_size_sm).toLocaleString()} m²)`:''],['Zoning',r.land_use_designation],['Legal description',r.short_legal],['Community',tc(r.comm_name)],['Residential portion',res&&non?$$(res):''],['Non-residential portion',non?$$(non):'']].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
  $('colB').innerHTML=`<div class="card"><h2>Assessment history</h2><div id="hist" class="bars"><span class="status">Loading…</span></div></div><div class="card comp"><h2>Compared with nearby</h2><div id="comp"><span class="status">Loading nearby properties…</span></div></div>
-  <div class="card"><h2>Official City tools</h2><div class="links">
-   <a href="https://mytax.calgary.ca/" target="_blank" rel="noopener"><b>myTax</b>Your official assessment, tax notice and account (sign in)</a>
-   <a href="https://www.calgary.ca/about-assessment-search" target="_blank" rel="noopener"><b>Assessment Search</b>Look up assessments and comparable properties</a>
-   <a href="https://www.calgary.ca/property-owners/taxes/bill-rate-calculation.html" target="_blank" rel="noopener"><b>How your tax is calculated</b>Current tax rates and the formula</a>
-   <a href="https://www.calgary.ca/property-owners/taxes/payment.html" target="_blank" rel="noopener"><b>Pay property tax</b>Payment options and due dates</a>
-   <a href="https://www.calgary.ca/property-owners/taxes/tipp-instalment-payments.html" target="_blank" rel="noopener"><b>TIPP monthly instalments</b>Spread payments across the year</a>
-   <a href="https://www.calgary.ca/property-owners/taxes/calculator.html" target="_blank" rel="noopener"><b>Where your tax goes</b>City calculator of services funded</a>
+  <div class="card"><h2>Official City tools</h2><div class="tl">
+   <a href="https://mytax.calgary.ca/" target="_blank" rel="noopener"><b class="ext">myTax</b><span>Your official assessment, tax notice and account (sign in)</span></a>
+   <a href="https://www.calgary.ca/about-assessment-search" target="_blank" rel="noopener"><b class="ext">Assessment Search</b><span>Look up assessments and comparable properties</span></a>
+   <a href="https://www.calgary.ca/property-owners/taxes/bill-rate-calculation.html" target="_blank" rel="noopener"><b class="ext">How your tax is calculated</b><span>Current tax rates and the formula</span></a>
+   <a href="https://www.calgary.ca/property-owners/taxes/payment.html" target="_blank" rel="noopener"><b class="ext">Pay property tax</b><span>Payment options and due dates</span></a>
+   <a href="https://www.calgary.ca/property-owners/taxes/tipp-instalment-payments.html" target="_blank" rel="noopener"><b class="ext">TIPP monthly instalments</b><span>Spread payments across the year</span></a>
+   <a href="https://www.calgary.ca/property-owners/taxes/calculator.html" target="_blank" rel="noopener"><b class="ext">Where your tax goes</b><span>City calculator of services funded</span></a>
   </div></div>`;
  history(r,val);nearby(r,val);
 }
@@ -189,7 +167,7 @@ async function history(r,val){
   const byY={};h.forEach(x=>byY[+x.roll_year]=num(x.assessed_value));byY[+r.roll_year]=val;
   const ys=Object.keys(byY).map(Number).sort((a,b)=>b-a).slice(0,15),max=Math.max(...ys.map(y=>byY[y]));
   const prev=byY[+r.roll_year-1];
-  if(prev){const p=pct(val,prev);$('chg').innerHTML=`<span class="${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(1)}%</span> <span style="color:var(--mute);font-weight:400">vs ${+r.roll_year-1} (${$$(prev)})</span>`}
+  if(prev){const p=pct(val,prev);$('chg').innerHTML=`<span class="${p>=0?'up':'down'}">${p>=0?'Up':'Down'} ${Math.abs(p).toFixed(1)}%</span> <span style="color:var(--mute);font-weight:400">vs ${+r.roll_year-1} (${$$(prev)})</span>`}
   $('hist').innerHTML=ys.map(y=>`<div class="bar${y===+r.roll_year?' cur':''}"><span>${y}</span><span class="t" style="width:${byY[y]/max*100}%"></span><span class="n">${$k(byY[y])}</span></div>`).join('')+
    (prev&&RATES[+r.roll_year-1]&&!num(r.nr_assessed_value)?`<p class="note">Estimated tax ${+r.roll_year-1}: ${$$(prev*(RATES[+r.roll_year-1].res[0]+RATES[+r.roll_year-1].res[1]))} → ${r.roll_year}: ${$$(val*(RATES[+r.roll_year]||RATES[2026]).res.reduce((a,b)=>a+b))}</p>`:'')+
    (h.length?'':'<p class="note">No earlier years on record for this roll number (it may be a new or re-numbered property).</p>');

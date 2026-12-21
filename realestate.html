@@ -2,145 +2,92 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Local Property Assessments · Calgary</title>
+<meta name="description" content="See City-assessed values and year-over-year changes for properties around a Calgary address.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.kp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:center;margin-bottom:18px}.kp .stat{margin:0}.kp .note{grid-column:1/-1}
+.hist{display:flex;align-items:flex-end;gap:2px;height:60px;width:260px}.hist i{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:2px}.hist i.on{background:var(--accent)}
+.histl{display:flex;justify-content:space-between;font-size:.8125rem;color:var(--mute);width:260px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}.tb{display:flex;flex-direction:column;height:min(82vh,860px)}#map{height:min(82vh,860px);position:relative;top:0}
+.tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.scroll{overflow:auto;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px}.scroll:empty{display:none}
+table{width:100%;border-collapse:collapse;font-size:.9375rem}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:var(--sunk);padding:0;z-index:1}
+th button{border:0;background:none;min-height:42px;padding:0 12px;width:100%;text-align:inherit;font-size:.875rem;border-radius:0;white-space:nowrap}th[aria-sort] button{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.me td{background:var(--tint);font-weight:700}tbody tr{cursor:pointer}tbody tr:hover td{background:var(--sunk)}td small{font-size:.875rem}td.up,td.down{color:inherit!important}
+@media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.mapc{order:-1}#map{height:36vh}.tb{height:auto}.scroll{max-height:75vh}}
+@media(max-width:700px){.kp{grid-template-columns:1fr}.hist,.histl{width:100%}.stat{grid-template-columns:1fr 1fr;gap:12px}.stat .v{font-size:1.25rem}th,td{padding:9px 8px}th{padding:0}th button{padding:0 8px}.tabsr{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.tabsr button{white-space:nowrap}}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
-<meta name="description" content="See City-assessed values and year-over-year changes for properties around a Calgary address.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e6eff2);--mute:light-dark(#5a6b73,#93a7b0);
---line:light-dark(#dfe3d8,#23404c);--sea:light-dark(#bfe3ee,#123542);--accent:#d6127e;--bar:light-dark(#9fcbd9,#2a5a6b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-header{background:var(--sea);padding:12px 24px 16px}
-.wrap{max-width:2200px;margin:0 auto}
-nav.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-nav.tabs a{text-decoration:none;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;color:var(--ink)}
-nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
-nav.tabs a:not([aria-current]):hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
-.lede{margin:0 0 14px;color:var(--mute);max-width:75ch}
-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.f{display:grid;gap:4px;font-size:13px;font-weight:600}
-input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-#addr{width:100%}
-.grow{flex:1 1 320px}
-button{cursor:pointer;font-weight:600}
-button.go{background:var(--accent);color:#fff;border-color:var(--accent);padding:0 22px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:'st st' 'kp kp' 'mp tb';gap:12px 18px;padding:12px 24px 40px}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:'st' 'kp' 'mp' 'tb'}}
-main>.status{grid-area:st;margin:0}
-.kp{grid-area:kp;margin:0!important;padding:12px 16px!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center}
-.kp .stat{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 20px}
-.kp .stat .v{font-size:24px;white-space:nowrap}
-.kp .note{grid-column:1/-1;margin:2px 0 0}
-.hist{display:flex;align-items:flex-end;gap:2px;height:54px;width:220px}
-.hist i{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:2px}
-.hist i.on{background:var(--accent)}
-.histl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);width:220px}
-@media(max-width:700px){.kp{grid-template-columns:1fr}.hist,.histl{width:100%}}
-.mp{grid-area:mp}.tb{grid-area:tb;margin:0!important;display:flex;flex-direction:column;height:min(78vh,820px);padding-bottom:56px!important}
-.tb .scroll{flex:1;max-height:none}
-.tb td{padding:6px}.tb th{position:sticky;top:0;background:var(--panel)}
-.tb .tabsr{flex-wrap:nowrap;overflow-x:auto;margin-bottom:8px}
-.tb .tabsr button{white-space:nowrap;min-height:32px;font-size:13px;padding:0 11px}
-.tb h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tb h2 small{font-size:13px;color:var(--mute);font-weight:600;text-transform:none}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#map{height:min(78vh,820px);min-height:340px;border-radius:14px;border:1px solid var(--line);position:sticky;top:12px}
-@media(max-width:900px){#map{position:relative;top:0;height:45vh}}
-.leaflet-container{font:inherit;background:var(--sea)}
-@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
-.status{font-size:14px;color:var(--mute);margin:0 0 12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
-.card h2{font-size:19px;margin:0 0 10px}
-.addr{font-size:24px;font-weight:800;line-height:1.15;margin:0}
-.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
-.fig .l{font-size:13px;color:var(--mute);display:block}
-.fig .v{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.fig .d{display:block;font-size:14px;font-weight:700}
-.up{color:#c0392b}.down{color:#1b7f5a}
-.fig.tax .v{color:var(--accent)}
-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
-dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
-.bars{display:grid;gap:4px}
-.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
-.bar .t{height:18px;background:var(--bar);border-radius:4px}
-.bar.cur .t{background:var(--accent)}
-.bar .n{text-align:right}
-.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}
-.split i{display:block}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
-.legend b{font-variant-numeric:tabular-nums}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-.note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.comp .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
-.comp .row:last-child{border:0}
-.comp .row b{font-variant-numeric:tabular-nums}
-.rank{height:10px;background:linear-gradient(90deg,#1b7f5a,#f0c419,#c0392b);border-radius:5px;position:relative;margin:14px 0 4px}
-.rank i{position:absolute;top:-5px;width:4px;height:20px;background:var(--ink);border-radius:2px}
-.links{display:grid;gap:8px}
-.links a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;font-size:14px}
-.links a b{display:block;font-size:15px}
-.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
-footer{font-size:13px;color:var(--mute);padding:0 24px 30px}
-.pick{display:grid;gap:6px;margin-top:8px}
-.pick button{text-align:left;min-height:40px;font-size:15px}
-.sbox{display:flex;border-radius:10px;box-shadow:0 0 0 2px var(--accent);background:var(--panel)}
-.sbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
-.sbox input{flex:1;border:0;border-radius:10px 0 0 10px;outline:none;background:transparent}
-.sbox button.go{display:flex;align-items:center;gap:8px;border-radius:0 9px 9px 0;padding:0 20px;font-weight:800}
-
-.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.stat .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
-.stat .l{font-size:13px;color:var(--mute)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
-th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.me td{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700}
-tbody tr{cursor:pointer}tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.tabsr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.tabsr button{min-height:36px;font-size:14px;border-radius:999px}
-.tabsr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.scroll{overflow-x:auto;max-height:70vh;overflow-y:auto}
-select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
-/* Title Case for headings, titles, tabs, labels and buttons */
-h1,h2,h3,nav.tabs a,.f,button,.lc b,.stat .l,th{text-transform:capitalize}
-.links a[target=_blank] b::after{content:" ↗";font-size:.85em;color:var(--accent)}
-</style>
+<script src="yyc.js"></script>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html" aria-current="page">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>Local Property Assessments</h1>
- <p class="lede">See what properties in the community of any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 15 Deermeade Place SE" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<main class="wrap">
- <p class="status" id="status">Enter an address to begin, or click the map.</p>
- <div class="card kp"><div id="stats"><p class="status">Search an address to see values in its community.</p></div><div id="hist"></div>
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Local Property Assessments</h1><p class="lede" id="lede">See what properties in the community of any Calgary address are worth according to the City's latest assessments, and how much they changed this year.</p></div></div>
+ <p class="status" id="status" aria-live="polite">Enter an address above to begin, or tap the map.</p>
+ <div class="card kp"><div id="stats"><p class="status" style="margin:0">Search an address to see values in its community.</p></div><div id="hist"></div>
   <p class="note">Assessed values are the City's estimate of market value as of July 1 of the year before, so they're a guide to what homes are worth, not actual sale prices.</p></div>
- <div class="mp"><div id="map" role="region" aria-label="Map of the community, properties shaded by assessed value"></div></div>
- <div class="card tb"><h2>Properties in the community <small>Click a column to sort, a row to find it on the map</small></h2><div class="tabsr" id="types"></div><div class="scroll" id="tbl"><p class="status">No address yet.</p></div></div>
+ <div class="lay"><div class="tb"><h2>Properties In The Community</h2><div class="tabsr" id="types"></div><div class="scroll" id="tbl"></div></div>
+ <div class="mapc"><div id="map" role="region" aria-label="Map of the community, properties shaded by assessed value"></div></div></div>
 </main>
-<footer class="wrap">Assessed values: City of Calgary Open Data (current and historical property assessments). Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="foot">Assessed values: City of Calgary Open Data (current and historical property assessments). Map and geocoding © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -171,19 +118,19 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').
  const pk=window.YYC_PICK;if(pk&&pk.label===a&&isFinite(pk.lat)){st.label=a;st.comm='';go([pk.lat,pk.lon]);return}
  try{const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:/calgary/i.test(a)?a:a+', Calgary, Alberta',format:'jsonv2',limit:1,addressdetails:1,countrycodes:'ca',viewbox:'-114.32,51.22,-113.85,50.84',bounded:1});
   const r=await (await fetch(u)).json();if(!r.length){$('status').textContent='Could not find that address in Calgary. Try adding the quadrant, or click the map.';return}
-  st.label=r[0].display_name.split(',').slice(0,2).join(',');st.comm=r[0].address?.neighbourhood||r[0].address?.suburb||'';go([+r[0].lat,+r[0].lon])}
+  st.label=r[0].display_name.split(',').slice(0,2).join(',').replace(/^(\d+\w?), /,'$1 ');st.comm=r[0].address?.neighbourhood||r[0].address?.suburb||'';go([+r[0].lat,+r[0].lon])}
  catch(x){$('status').textContent='Address lookup failed. Click the map instead.'}});
 
 async function go(c){st.center=c;const run=st.run=(st.run||0)+1;
  home&&home.remove();ring&&ring.remove();layer.clearLayers();
- home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(map);
+ home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(map);
  $('status').textContent='Finding the community for '+st.label+'…';
  try{
   const cm=(await q('surr-xmvs',{$select:'name,comm_code,multipolygon',$where:`intersects(multipolygon, 'POINT (${c[1]} ${c[0]})')`,$limit:1}))[0];
   if(run!==st.run)return;
   if(!cm){$('status').textContent='That spot is not inside a City of Calgary community.';return}
   st.comm=tc(cm.name);const code=String(cm.comm_code).replace(/'/g,'');
-  ring=L.geoJSON(cm.multipolygon,{style:{color:'#d6127e',weight:3,fill:false},interactive:false}).addTo(map);map.fitBounds(ring.getBounds());
+  ring=L.geoJSON(cm.multipolygon,{style:{className:'ringo',weight:3,fill:false},interactive:false}).addTo(map);map.fitBounds(ring.getBounds());
   $('status').textContent='Loading City assessments for '+st.comm+'…';
   const where=`comm_code = '${code}' AND assessed_value > 0`;
   const rows=await q(CUR,{$select:'roll_number,roll_year,address,assessed_value,assessment_class,property_type,sub_property_use,year_of_construction,land_size_sf',$where:where,$limit:50000});
@@ -215,18 +162,15 @@ function render(){
  const chs=rows.map(ch).filter(v=>v!==null);
  $('status').innerHTML=`<b>${st.rows.length.toLocaleString()}</b> assessed properties in <b>${esc(st.comm)}</b>, the community for ${esc(st.label)}${st.partial?'. The map shades the blocks around the address; the figures and table cover the whole community.':''}`;
  const sv=[...vals].sort((x,y)=>x-y),pc=f=>sv[Math.min(sv.length-1,Math.floor(f*sv.length))]||0,me=st.rows.find(r=>r.roll_number===st.me);
- const sv=[...vals].sort((x,y)=>x-y),pc=f=>sv[Math.min(sv.length-1,Math.floor(f*sv.length))]||0,me=st.rows.find(r=>r.roll_number===st.me);
- $('stats').innerHTML=rows.length?`<div class="stat"><div><span class="v">${$$(med(vals))}</span><span class="l">Median value (${st.grp.toLowerCase()})</span></div><div><span class="v">${$k(pc(.25))}–${$k(pc(.75))}</span><span class="l">Middle half of values</span></div><div><span class="v">${chs.length?(med(chs)>=0?'+':'')+med(chs).toFixed(1)+'%':'…'}</span><span class="l">Median change from last year${chs.length?` (${chs.length})`:''}</span></div><div><span class="v">${rows.length.toLocaleString()}</span><span class="l">Properties</span></div>${me?`<div><span class="v" style="color:var(--accent)">${$$(num(me.assessed_value))}</span><span class="l">This address</span></div>`:''}</div>`:'<p class="status">No properties of this type in the community.</p>';
- if(rows.length>4){const lo2=pc(.02),hi2=pc(.98),n=24,bins=Array(n).fill(0);for(const v of vals){const k=Math.min(n-1,Math.max(0,Math.floor((v-lo2)/((hi2-lo2)||1)*n)));bins[k]++}const mx=Math.max(...bins);const mk=me?Math.min(n-1,Math.max(0,Math.floor((num(me.assessed_value)-lo2)/((hi2-lo2)||1)*n))):-1;
-  $('hist').innerHTML=`<div class="hist" aria-hidden="true">${bins.map((c,i)=>`<i class="${i===mk?'on':''}" style="height:${Math.round(c/mx*100)}%"></i>`).join('')}</div><div class="histl"><span>${$k(lo2)}</span><span>How values spread</span><span>${$k(hi2)}</span></div>`}else $('hist').innerHTML='';
+ $('stats').innerHTML=rows.length?`<div class="stat"><div><span class="v">${$$(med(vals))}</span><span class="l">Median value (${st.grp.toLowerCase()})</span></div><div><span class="v">${$k(pc(.25))}–${$k(pc(.75))}</span><span class="l">Middle half of values</span></div><div><span class="v">${chs.length?(med(chs)>=0?'+':'')+med(chs).toFixed(1)+'%':'…'}</span><span class="l">Median change from last year${chs.length?` (${chs.length})`:''}</span></div><div><span class="v">${rows.length.toLocaleString()}</span><span class="l">Properties</span></div>${me?`<div><span class="v" >${$$(num(me.assessed_value))}</span><span class="l">This address</span></div>`:''}</div>`:'<p class="status">No properties of this type in the community.</p>';
  if(rows.length>4){const lo2=pc(.02),hi2=pc(.98),n=24,bins=Array(n).fill(0);for(const v of vals){const k=Math.min(n-1,Math.max(0,Math.floor((v-lo2)/((hi2-lo2)||1)*n)));bins[k]++}const mx=Math.max(...bins);const mk=me?Math.min(n-1,Math.max(0,Math.floor((num(me.assessed_value)-lo2)/((hi2-lo2)||1)*n))):-1;
   $('hist').innerHTML=`<div class="hist" aria-hidden="true">${bins.map((c,i)=>`<i class="${i===mk?'on':''}" style="height:${Math.round(c/mx*100)}%"></i>`).join('')}</div><div class="histl"><span>${$k(lo2)}</span><span>How values spread</span><span>${$k(hi2)}</span></div>`}else $('hist').innerHTML='';
  layer.clearLayers();
  const col=v=>{const t=Math.min(1,Math.max(0,(v-lo)/((hi-lo)||1)));return `hsl(${140-140*t} 60% 45%)`};
- rows.filter(x=>x.multipolygon).forEach(x=>L.geoJSON(x.multipolygon,{style:{color:col(num(x.assessed_value)),weight:1,fillOpacity:.4}}).bindTooltip(`${esc(tc(x.address))}<br>${$$(num(x.assessed_value))}`).addTo(layer));
+ rows.filter(x=>x.multipolygon).forEach(x=>L.geoJSON(x.multipolygon,{style:{color:col(num(x.assessed_value)),weight:1,fillOpacity:.45}}).bindTooltip(`${esc(tc(x.address))}<br>${$$(num(x.assessed_value))}`).addTo(layer));
  const k=st.sort,srt=[...rows].sort(k==='v'?(a,b)=>num(b.assessed_value)-num(a.assessed_value):k==='c'?(a,b)=>(ch(b)??-1e9)-(ch(a)??-1e9):k==='y'?(a,b)=>num(b.year_of_construction)-num(a.year_of_construction):(a,b)=>(a.d??1e9)-(b.d??1e9)||String(a.address).localeCompare(String(b.address)));
- $('tbl').innerHTML=rows.length?`<table><thead><tr><th data-s="d">Address</th><th class="n" data-s="v">Assessed</th><th class="n" data-s="c">Change</th><th class="n" data-s="y">Built</th></tr></thead><tbody>${srt.slice(0,400).map(r=>{const c=ch(r);return `<tr class="${r.roll_number===st.me?'me':''}" data-r="${esc(r.roll_number)}"><td>${esc(tc(r.address))}${r.d!=null?` <small style="color:var(--mute)">${Math.round(r.d)} m</small>`:''}</td><td class="n">${$$(num(r.assessed_value))}</td><td class="n ${c>=0?'up':'down'}">${c===null?'':(c>=0?'+':'')+c.toFixed(1)+'%'}</td><td class="n">${num(r.year_of_construction)||''}</td></tr>`}).join('')}</tbody></table>`:'';
- for(const th of $('tbl').querySelectorAll('th'))th.onclick=()=>{st.sort=th.dataset.s;render()};
+ $('tbl').innerHTML=rows.length?`<table><thead><tr>${[['d','Address'],['v','Assessed'],['c','Change'],['y','Built']].map(([k,l])=>`<th${k==='d'?'':' class="n"'}${st.sort===k?' aria-sort="'+(k==='d'?'ascending':'descending')+'"':''}><button type="button" data-s="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>${srt.slice(0,400).map(r=>{const c=ch(r);return `<tr class="${r.roll_number===st.me?'me':''}" data-r="${esc(r.roll_number)}"><td>${esc(tc(r.address))}${r.d!=null?` <small style="color:var(--mute)">${Math.round(r.d)} m</small>`:''}</td><td class="n">${$$(num(r.assessed_value))}</td><td class="n ${c>=0?'up':'down'}">${c===null?'':(c>=0?'+':'')+c.toFixed(1)+'%'}</td><td class="n">${num(r.year_of_construction)||''}</td></tr>`}).join('')}</tbody></table>`:'';
+ for(const th of $('tbl').querySelectorAll('th button'))th.onclick=()=>{st.sort=th.dataset.s;render()};
  for(const tr of $('tbl').querySelectorAll('tbody tr'))tr.onclick=()=>{const r=rows.find(x=>x.roll_number===tr.dataset.r);if(r&&r.pt){map.setView(r.pt,18)}};
 }
 let saved='';try{saved=localStorage.getItem('yycTaxAddr')||JSON.parse(localStorage.getItem('yycAlerts')||'{}').addr||''}catch(x){}

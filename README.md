@@ -1,9 +1,9 @@
 # Community info YYC
 
-A single-page dashboard: enter a Calgary address and a radius to see live City of Calgary notices near it, including traffic incidents, construction detours, road projects, proposed developments, development and building permits, land use applications, water main breaks, 311 requests and City news. Each item links to its source.
+City of Calgary information around any address: live notices, events, news, cart days, transit, officials, property tax and more. Items link to their source.
 
 Live site: https://communityinfoyyc.pages.dev/ (Cloudflare Pages, deploys automatically from `main`). Mirror: https://riko873-blip.github.io/calgary-alerts/
 
-Pages: `index.html` (Community Impacts), `property.html` (property assessment and tax estimate), `realestate.html` (listing links and nearby assessed values). `info.js` adds the info button to each page. `previews/` holds alternative layouts.
+Pages: `index.html` (Home: what's new and quick answers for one address), `impacts.html` (Community Impacts map), `events.html`, `news.html`, `services.html`, `profile.html`, `amenities.html`, `officials.html`, `property.html`, `realestate.html`, `links.html`. Shared: `app.css` (all styling), `site.js` (address plate, conditions, theme, share), `notices.js` (City notice datasets), `yyc.js` (helpers, tax rates, cart schedule), `info.js` (About This Page). `previews/` holds older layout experiments.
 
 Data comes straight from the browser to [City of Calgary Open Data](https://data.calgary.ca) (Socrata API), [Nominatim](https://nominatim.org) for address lookup, and the [City newsroom](https://newsroom.calgary.ca) RSS feed. There is no backend. Not an official City of Calgary product.

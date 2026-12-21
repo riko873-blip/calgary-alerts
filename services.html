@@ -2,64 +2,73 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Street City Services · Calgary</title>
+<meta name="description" content="Garbage, recycling and compost pickup days, snow route and street cleaning info, and nearby Calgary Transit stops with live departures for any Calgary address.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px;align-items:start}
+.carts{display:grid}
+.cart{display:grid;grid-template-columns:38px minmax(0,1fr);gap:15px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.cart:first-child{border:0}
+.cart b{display:block;font-weight:600;text-transform:capitalize}.cart .nx{font-size:1.3125rem;font-weight:750;line-height:1.25}.cart .s{font-size:.875rem}
+.big{font-size:1.3125rem;font-weight:750;margin:0;line-height:1.25}
+#map{height:280px;position:relative;top:0;margin-bottom:12px;border-radius:10px;min-height:0}
+.stops{list-style:none;margin:0;padding:0}
+.stop{border-top:1px solid var(--line);padding:12px 0}
+.stop .h{display:flex;justify-content:space-between;gap:10px;font-weight:700;line-height:1.3}.stop .h small{color:var(--mute);font-weight:500;white-space:nowrap;font-size:.875rem;flex:none}
+.stop .r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.rt{display:inline-block;min-width:36px;text-align:center;font-size:.875rem;font-weight:700;padding:1px 7px;border-radius:5px;background:#0a5a86;color:#fff}.rt.lrt{background:#b3261e}
+.dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:.9375rem;margin-top:6px}.dep .m{font-size:1rem;font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;color:var(--mute);font-weight:500}.live i{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.sweep{list-style:none;padding:0;margin:6px 0 0;font-size:.9375rem}.sweep li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:7px 0}.sweep li:first-child{border:0}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <script src="yyc.js"></script>
-<meta name="description" content="Garbage, recycling and compost pickup days, snow route and street cleaning info, and nearby Calgary Transit stops with live departures for any Calgary address.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="base.css">
-<style>
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
-.carts{display:grid;gap:10px}
-.cart{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.cart .ic{width:44px;height:52px;border-radius:8px 8px 10px 10px;background:var(--c);position:relative;box-shadow:inset 0 -6px 0 #0002}
-.cart .ic::before{content:"";position:absolute;left:-3px;right:-3px;top:-6px;height:9px;border-radius:4px;background:var(--c);filter:brightness(.8)}
-.cart b{display:block;font-size:16px;text-transform:capitalize}
-.cart .nx{font-size:20px;font-weight:800;color:var(--ink)}
-.cart .s{font-size:14px;color:var(--mute)}
-.big{font-size:22px;font-weight:800;margin:0 0 4px}
-.ok{color:#1b7f5a}.warn{color:#c0392b}
-.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:15px;margin:6px 0 0}
-.kv dt{color:var(--mute)}.kv dd{margin:0}
-#map{height:300px;border-radius:12px;border:1px solid var(--line);margin-bottom:12px}
-.stops{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.stop{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
-.stop .h{display:flex;justify-content:space-between;gap:10px;font-weight:800}
-.stop .h small{color:var(--mute);font-weight:600;white-space:nowrap}
-.stop .r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-.rt{display:inline-block;min-width:34px;text-align:center;font-size:13px;font-weight:800;padding:2px 7px;border-radius:6px;background:#0a84c6;color:#fff}
-.rt.lrt{background:#d6127e}
-.dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin-top:6px}
-.dep .m{font-weight:800;font-variant-numeric:tabular-nums}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
-.live i{width:8px;height:8px;border-radius:50%;background:#1b7f5a;animation:p 1.6s infinite}
-@keyframes p{50%{opacity:.3}}
-.sweep{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px;font-size:15px}
-.sweep li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-.sweep li:last-child{border:0}
-</style>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html" aria-current="page">My Street City Services</a><a href="profile.html">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>My Street City Services</h1>
- <p class="lede">Garbage, recycling and compost pickup days, snow routes and street cleaning, and the nearest Calgary Transit stops with live departures, for any Calgary address.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 99 Panora Cl NW" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<main class="wrap">
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">My Street City Services</h1><p class="lede" id="lede">Garbage, recycling and compost pickup days, snow routes and street cleaning, and the nearest Calgary Transit stops with live departures, for any Calgary address.</p></div></div>
  <p class="status" id="status">Enter an address to see its services.</p>
  <div class="grid">
   <section class="card" id="waste"><h2>Waste And Recycling</h2><div id="wasteB"><p class="note">Pickup days appear here after you search.</p></div></section>
@@ -67,28 +76,35 @@
   <section class="card" id="transit"><h2>Transit <span class="live" id="live" hidden><i></i>Live</span></h2><div id="map" hidden></div><div id="transitB"><p class="note">Nearby stops and departures appear here after you search.</p></div></section>
  </div>
 </main>
-<footer class="wrap">Data: City of Calgary Open Data (Waste and Recycling Collection Schedule, Snow Route Parking Bans, Snow and Ice Clearing Priority Routes, Calgary Transit Stops, Stops By Route, Realtime Trip Updates GTFS-RT), the City's street sweeping map service and snow status page. Geocoding and map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="foot">Data: City of Calgary Open Data (Waste and Recycling Collection Schedule, Snow Route Parking Bans, Snow and Ice Clearing Priority Routes, Calgary Transit Stops, Stops By Route, Realtime Trip Updates GTFS-RT), the City's street sweeping map service and snow status page. Geocoding and map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const {$,esc}=YYC;
-const DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const fmtD=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 const tc=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
-const m2=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';
+const m2=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.0','')+' km';
 const box=(lat,lon,m)=>{const dl=m/111320,dn=m/(111320*Math.cos(lat*Math.PI/180));return `POLYGON ((${lon-dn} ${lat-dl}, ${lon+dn} ${lat-dl}, ${lon+dn} ${lat+dl}, ${lon-dn} ${lat+dl}, ${lon-dn} ${lat-dl}))`};
 let runId=0;
 
 // ---------- Waste & recycling ----------
-const CART={Black:['#1d1d1f','Garbage'],Blue:['#1565c0','Recycling'],Green:['#2e7d32','Food and yard waste']};
-const PARITY0=new Date(2017,6,17);// "Even" weeks count from the week of July 17, 2017 (City data notes)
-function nextPickup(dayName,interval,from){
- const want=DAY.findIndex(d=>d.toLowerCase()===String(dayName||'').trim().toLowerCase());if(want<0)return null;
- const d=new Date(from);d.setHours(0,0,0,0);
- for(let i=0;i<21;i++){const x=new Date(d.getTime()+i*864e5);if(x.getDay()!==want)continue;
-  if(/odd|even/i.test(interval||'')){const mon=new Date(x);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const wk=Math.round((mon-PARITY0)/(7*864e5));if((wk%2===0)!==/even/i.test(interval))continue}
-  return x}
- return null}
+const {CART,nextPickup}=YYC;
 async function waste(p,id){
  const el=$('wasteB');el.innerHTML='<p class="note">Loading pickup schedule…</p>';
  try{
@@ -102,7 +118,7 @@ async function waste(p,id){
   const items=['Black','Blue','Green'].map(c=>{const r=mine.find(x=>new RegExp(c,'i').test(x.commodity||''));if(!r)return null;
    const winter=/winter/i.test(r.current_season||'');const day=winter?r.collection_day_winter:r.collection_day_summer;const iv=winter?r.clect_int_winter:r.clect_int_summer;
    const nx=nextPickup(day,iv,now);
-   return `<div class="cart" style="--c:${CART[c][0]}"><span class="ic" aria-hidden="true"></span><div><b>${c} cart · ${CART[c][1]}</b>${nx?`<span class="nx">${nx.toDateString()===now.toDateString()?'Today':fmtD(nx)}</span>`:''}<div class="s">${esc(day||'?')}s, ${/every/i.test(iv||'')?'every week':'every second week'} (${esc(r.current_season||'')} schedule)</div></div></div>`}).filter(Boolean);
+   return `<div class="cart"><span class="bin" style="--c:${CART[c][0]}" aria-hidden="true"></span><div><b>${c} cart · ${CART[c][1]}</b>${nx?`<span class="nx">${nx.toDateString()===now.toDateString()?'Today':fmtD(nx)}</span>`:''}<div class="s">${esc(day||'?')}s, ${/every/i.test(iv||'')?'every week':'every second week'} (${esc(r.current_season||'')} schedule)</div></div></div>`}).filter(Boolean);
   const r0=mine[0];
   el.innerHTML=`<p class="note" style="margin:0 0 10px">Schedule for <b>${esc(tc(addr))}</b>${exact.length||+r0.dist<25?'':` (closest address with City pickup, ${m2(+r0.dist)} away)`}${r0.community?' in '+esc(tc(r0.community)):''}.</p><div class="carts">${items.join('')||'<p>No cart schedule listed.</p>'}</div>
   <p class="note">Dates don't include statutory holiday changes; check the holiday schedule around holidays. ${r0.winter_end?`Winter schedule runs until ${new Date(r0.winter_end).toLocaleDateString(undefined,{month:'long',day:'numeric'})}.`:''}</p>
@@ -169,8 +185,8 @@ async function transit(p,id){
   const rr=await YYC.soda('pm3p-838w',{$select:'teleride_number,route_short_name,route_long_name',$where:`teleride_number in (${ids.join(',')})`,$limit:300}).catch(()=>[]);
   const routes={};for(const r of rr)(routes[r.teleride_number]??=new Map()).set(r.route_short_name,r.route_long_name);
   tState={p,stops,routes,ids:new Set(ids),deps:null,id};
-  layer.clearLayers();L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);
-  const b=[[p.lat,p.lon]];for(const s of stops){const c=s.point?.coordinates;if(!c)continue;b.push([c[1],c[0]]);L.circleMarker([c[1],c[0]],{radius:7,color:'#fff',weight:2,fillColor:/lrt|station/i.test(s.stop_name)?'#d6127e':'#0a84c6',fillOpacity:1}).bindPopup(`<b>${esc(s.stop_name)}</b><br>Stop ${esc(s.teleride_number)}`).addTo(layer)}
+  layer.clearLayers();L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(layer);
+  const b=[[p.lat,p.lon]];for(const s of stops){const c=s.point?.coordinates;if(!c)continue;b.push([c[1],c[0]]);L.circleMarker([c[1],c[0]],{radius:7,color:'#fff',weight:2,fillColor:/lrt|station/i.test(s.stop_name)?'#b3261e':'#0878b5',fillOpacity:1}).bindPopup(`<b>${esc(s.stop_name)}</b><br>Stop ${esc(s.teleride_number)}`).addTo(layer)}
   map.fitBounds(b,{padding:[20,20],maxZoom:17});
   drawTransit();await live(id);
  }catch(e){el.innerHTML=`<p>Transit stops couldn't load (${esc(e.message)}).</p>`}}

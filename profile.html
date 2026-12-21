@@ -2,69 +2,96 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Community Profile · Calgary</title>
+<meta name="description" content="A profile of the Calgary community around any address: boundary, population, age, housing and social disorder trends compared with the city.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#13262f">
+<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:14px}#map{height:440px;position:relative;top:0}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));align-items:start}.cards .hero{grid-column:1/-1}
+.hero h2{font-size:1.5rem;margin:0}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;margin:16px 0 4px;border-bottom:1px solid var(--edge)}
+.chart i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}.chart i:hover{opacity:.75}
+.axis{display:flex;justify-content:space-between;font-size:.8125rem;color:var(--mute)}
+.card .rows{border:0;border-radius:0;background:none;display:grid;gap:6px;overflow:visible}
+.br{display:grid;grid-template-columns:9em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:.9375rem}
+.br .t{height:14px;background:var(--sunk);border-radius:4px;position:relative}
+.br .t b{position:absolute;inset:0 auto 0 0;background:var(--c,var(--accent));border-radius:4px}.br .t s{position:absolute;top:-3px;bottom:-3px;width:3px;background:#b85f00;border-radius:2px}
+.br .n{text-align:right;font-variant-numeric:tabular-nums}
+.leg{display:flex;gap:16px;font-size:.875rem;color:var(--mute);margin-top:10px;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin-right:6px}.leg i.c{width:3px;height:13px;background:#b85f00;vertical-align:-2px}
+@media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.side{display:contents}#map{height:34vh;min-height:240px}.cards{order:1}#links{order:2}}
+@media(max-width:600px){.br{grid-template-columns:7.5em minmax(0,1fr) 3.2em!important}}
+</style>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
 <script src="yyc.js"></script>
-<meta name="description" content="A profile of the Calgary community around any address: boundary, population, age, housing and social disorder trends compared with the city.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="base.css">
-<style>
-.lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;align-items:start}
-@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
-#map{height:420px;border-radius:14px;border:1px solid var(--line)}
-.side{position:sticky;top:12px;display:grid;gap:12px}
-.cards{display:grid;gap:16px}
-.hero h2{font-size:30px;margin:0;text-transform:capitalize}
-.hero .sub{color:var(--mute);margin:2px 0 0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
-.fig .l{font-size:13px;color:var(--mute);display:block;text-transform:capitalize}
-.fig .v{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.fig .d{display:block;font-size:13px;color:var(--mute)}
-.hi{color:#c0392b}.lo{color:#1b7f5a}
-.chart{display:flex;align-items:flex-end;gap:3px;height:150px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
-.chart i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;position:relative;opacity:.85}
-.chart i:hover{opacity:1}
-.chart i.city{background:none;border-top:2px dashed var(--mute);border-radius:0;position:absolute;left:0;right:0;opacity:1}
-.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
-.rows{display:grid;gap:5px}
-.br{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
-.br .t{height:14px;background:var(--sea);border-radius:4px;position:relative;overflow:hidden}
-.br .t b{position:absolute;inset:0 auto 0 0;background:var(--c,var(--accent));border-radius:4px}
-.br .t s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);text-decoration:none}
-.br .n{text-align:right;font-variant-numeric:tabular-nums}
-.leg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
-.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin-right:5px}
-.leg i.c{background:none;border-left:2px solid var(--ink);width:2px;border-radius:0}
-</style>
 </head>
 <body>
-<header><div class="wrap">
- <nav class="tabs"><a href="./">Community Impacts</a><a href="events.html">Live Events</a><a href="news.html">City News</a><a href="services.html">My Street City Services</a><a href="profile.html" aria-current="page">Community Profile</a><a href="amenities.html">Local Amenities</a><a href="officials.html">Elected Officials</a><a href="property.html">Property Tax Lookup</a><a href="realestate.html">Local Property Assessments</a><a href="links.html">Other Useful Links</a></nav>
- <h1>Community Profile</h1>
- <p class="lede">The community around any Calgary address: its boundary, people, housing and social disorder trends, compared with Calgary as a whole.</p>
- <form id="f">
-  <div class="f grow"><label for="addr">Address in Calgary</label><div class="sbox"><input id="addr" placeholder="e.g. 21 Avenue NW" enterkeyhint="search" required><button class="go" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button></div></div>
+<a class="skip" href="#main">Skip To Content</a>
+<aside class="rail"><div class="in">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <nav aria-label="Pages">
+  <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+  <p>What's new</p>
+  <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Community Impacts</a>
+  <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Live Events</a>
+  <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>City News</a>
+  <p>Look it up</p>
+  <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg>My Street City Services</a>
+  <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg>Local Amenities</a>
+  <a href="profile.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg>Community Profile</a>
+  <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg>Elected Officials</a>
+  <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg>Property Tax Lookup</a>
+  <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg>Local Property Assessments</a>
+  <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg>Other Useful Links</a>
+ </nav>
+</div></aside>
+<header class="top">
+ <a class="brand" href="./"><img src="icons/mark.svg" alt="" width="34" height="34">Community Info YYC</a>
+ <form id="f" class="plate-form" role="search"><label class="vh" for="addr">Address in Calgary</label>
+  <div class="sbox"><input id="addr" placeholder="Enter a Calgary address" enterkeyhint="search" required><button type="button" class="def" id="defbtn" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#star"/></svg></button><span class="quad" id="quad" aria-hidden="true"><i><s></s><s></s><s></s><s></s></i><b></b></span><button class="go" type="submit" aria-label="Search"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button></div>
  </form>
-</div></header>
-<main class="wrap">
+ <div class="wx" id="wx" role="group" aria-label="Calgary conditions"></div>
+ <div class="tools" id="tools"></div>
+</header>
+<div id="alertBanner" class="abanner" role="alert" hidden></div>
+<main class="page" id="main">
+ <div class="ph"><div><h1 id="h1">Community Profile</h1><p class="lede" id="lede">The community around any Calgary address: its boundary, people, housing and social disorder trends, compared with Calgary as a whole.</p></div></div>
  <p class="status" id="status">Enter an address, or click the map, to see its community.</p>
  <div class="lay">
   <div class="side"><div id="map" role="region" aria-label="Community boundary map"></div><div class="card" id="links" hidden></div></div>
   <div class="cards" id="out"></div>
  </div>
 </main>
-<footer class="wrap">Data: City of Calgary Open Data (Community District Boundaries, Historical Community Populations, Civic Census by Community, Age and Gender, Civic Census by Community and Dwelling Structure, Social Disorder Statistics). The last civic census was in 2019. Map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<footer class="foot">Data: City of Calgary Open Data (Community District Boundaries, Historical Community Populations, Civic Census by Community, Age and Gender, Civic Census by Community and Dwelling Structure, Social Disorder Statistics). The last civic census was in 2019. Map © OpenStreetMap contributors. Not an official City of Calgary product.</footer>
+<nav class="dock" aria-label="Main pages">
+ <a href="./"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#home"/></svg>Home</a>
+ <a href="impacts.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#impacts"/></svg>Impacts</a>
+ <a href="events.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#events"/></svg>Events</a>
+ <a href="news.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#news"/></svg>News</a>
+ <button type="button" id="sheetBtn" aria-current="page" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#lookup"/></svg>Look Up</button>
+</nav>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetT"><div class="hd"><h2 id="sheetT">Look It Up</h2><button type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+ <a href="services.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#services"/></svg><b>My Street City Services</b><span>Cart days, snow routes, street cleaning and transit</span></a>
+ <a href="amenities.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#amenities"/></svg><b>Local Amenities</b><span>Schools, parks, rinks, libraries and emergency services</span></a>
+ <a href="profile.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#profile"/></svg><b>Community Profile</b><span>People, housing and social disorder trends</span></a>
+ <a href="officials.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#officials"/></svg><b>Elected Officials</b><span>Your councillor, mayor, MLA and MP</span></a>
+ <a href="property.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#tax"/></svg><b>Property Tax Lookup</b><span>Assessed value, history and estimated tax</span></a>
+ <a href="realestate.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#values"/></svg><b>Local Property Assessments</b><span>Values across your community</span></a>
+ <a href="links.html"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#links"/></svg><b>Other Useful Links</b><span>Outages, City services, health and civic links</span></a>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -79,12 +106,12 @@ let runId=0;
 const ym=d=>d.toISOString().slice(0,7);
 async function go(p){
  const id=++runId;$('status').textContent='Finding the community…';$('out').innerHTML='';layer.clearLayers();$('links').hidden=true;
- L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:3,fillColor:'#13242e',fillOpacity:1}).addTo(layer);
+ L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(layer);
  let c;try{c=(await YYC.soda('surr-xmvs',{$where:`intersects(multipolygon, 'POINT (${p.lon} ${p.lat})')`,$limit:1}))[0]}catch(e){}
  if(id!==runId)return;
  if(!c){$('status').textContent='No Calgary community was found at that location.';return}
  const code=c.comm_code,name=tc(c.name);
- if(c.multipolygon){const g=L.geoJSON(c.multipolygon,{style:{color:'#d6127e',weight:2,fillOpacity:.1}}).addTo(layer);map.fitBounds(g.getBounds(),{padding:[10,10]})}
+ if(c.multipolygon){const g=L.geoJSON(c.multipolygon,{style:{className:'ringp',weight:2.5,fillOpacity:.08}}).addTo(layer);map.fitBounds(g.getBounds(),{padding:[10,10]})}
  $('status').innerHTML=`<b>${esc(p.label)}</b> is in <b>${esc(name)}</b>.`;
  $('links').hidden=false;$('links').innerHTML=`<h2>Links</h2><div class="links" style="margin:0;flex-direction:column;gap:8px">
   <a href="https://www.google.com/search?q=${encodeURIComponent(name+' community association Calgary')}" target="_blank" rel="noopener">${esc(name)} Community Association</a>
@@ -125,7 +152,7 @@ async function go(p){
   </div><p class="note">From the City's civic census. The last one was in ${esc(p0?.census_year||'2019')}; there's no newer community-level count.</p></section>`;
  html+=`<section class="card" id="dis"><h2>Social Disorder Trend</h2><p class="note" style="margin:0">Loading…</p></section>`;
  if(at)html+=`<section class="card"><h2>Age (${esc(ay)})</h2><div class="rows">${ages.map(a=>{const s=a.n/at,cs=cityShare(a.r),mx=.25;return `<div class="br"><span>${esc(a.r)}</span><span class="t"><b style="width:${Math.min(100,s/mx*100)}%"></b>${isFinite(cs)?`<s style="left:${Math.min(100,cs/mx*100)}%"></s>`:''}</span><span class="n">${pct(s)}</span></div>`}).join('')}</div><div class="leg"><span><i></i>${esc(name)}</span><span><i class="c"></i>Calgary</span></div></section>`;
- if(tt)html+=`<section class="card"><h2>Housing Types (${esc(dy)})</h2><div class="rows">${types.slice(0,8).map(([t,n])=>`<div class="br" style="grid-template-columns:14em minmax(0,1fr) 4.5em;--c:#1b7f5a"><span>${esc(t)}</span><span class="t"><b style="width:${n/tt*100}%"></b></span><span class="n">${pct(n/tt)}</span></div>`).join('')}</div></section>`;
+ if(tt)html+=`<section class="card"><h2>Housing Types (${esc(dy)})</h2><div class="rows">${types.slice(0,8).map(([t,n])=>`<div class="br" style="grid-template-columns:14em minmax(0,1fr) 4.5em;--c:var(--bar)"><span>${esc(t)}</span><span class="t"><b style="width:${n/tt*100}%"></b></span><span class="n">${pct(n/tt)}</span></div>`).join('')}</div></section>`;
  $('out').innerHTML=html;
  const [DI,DC,DCI]=await Promise.all([dis,disCat,disCity]);if(id!==runId)return;
  const el=$('dis');
@@ -142,7 +169,7 @@ async function go(p){
   ${isFinite(rate)?`<div class="fig"><span class="l">Per 1,000 residents</span><span class="v ${isFinite(crate)?(rate>crate?'hi':'lo'):''}">${rate.toFixed(0)}</span>${isFinite(crate)?`<span class="d">Calgary: ${crate.toFixed(0)}</span>`:''}</div>`:''}</div>
   <div class="chart" aria-label="Monthly social disorder calls">${series.map((n,i)=>`<i style="height:${n/mx*100}%" title="${shown[i]}: ${n}"></i>`).join('')}</div>
   <div class="axis"><span>${esc(shown[0]||'')}</span><span>${esc(shown[shown.length-1]||'')}</span></div>
-  ${DC&&DC.length?`<h3>Most Common (Last 12 Months)</h3><div class="rows">${DC.slice(0,6).map(r=>`<div class="br" style="grid-template-columns:12em minmax(0,1fr) 4.5em;--c:#7b2cbf"><span>${esc(tc(r.category_level_1))}</span><span class="t"><b style="width:${+r.n/+DC[0].n*100}%"></b></span><span class="n">${nf(+r.n)}</span></div>`).join('')}</div>`:''}
+  ${DC&&DC.length?`<h3>Most Common (Last 12 Months)</h3><div class="rows">${DC.slice(0,6).map(r=>`<div class="br" style="grid-template-columns:12em minmax(0,1fr) 4.5em;--c:var(--bar)"><span>${esc(tc(r.category_level_1))}</span><span class="t"><b style="width:${+r.n/+DC[0].n*100}%"></b></span><span class="n">${nf(+r.n)}</span></div>`).join('')}</div>`:''}
   <p class="note">Social disorder means calls to police about things like disturbances, suspicious people, drug or alcohol activity and public safety concerns. It is not reported crime. Per-resident rates use the ${esc(p0?.census_year||'2019')} census population, and communities with downtown, shopping or transit hubs draw more calls than their population suggests. Calgary Police publish crime statistics separately (see Links).</p>`;
 }
 YYC.form(go);YYC.mapPick(map,go);
