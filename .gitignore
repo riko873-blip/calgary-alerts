@@ -22,3 +22,4 @@
 **/.impeccable/live/*.png
 # impeccable-ignore-end
 .claude/skills/impeccable/scripts/bin/
+__pycache__/
