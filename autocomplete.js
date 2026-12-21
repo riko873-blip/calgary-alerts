@@ -34,6 +34,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   else if(e.key==='Enter'&&sel>=0){e.preventDefault();pick(sel)}
   else if(e.key==='Escape'){close()}});
  inp.addEventListener('blur',()=>setTimeout(close,150));
- inp.form&&inp.form.addEventListener('submit',close);
+ inp.form&&inp.form.addEventListener('submit',()=>{close();if(matchMedia('(pointer:coarse)').matches)inp.blur()});
 });
 })();

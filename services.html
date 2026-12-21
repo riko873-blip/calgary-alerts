@@ -118,7 +118,7 @@ async function waste(p,id){
   const items=['Black','Blue','Green'].map(c=>{const r=mine.find(x=>new RegExp(c,'i').test(x.commodity||''));if(!r)return null;
    const winter=/winter/i.test(r.current_season||'');const day=winter?r.collection_day_winter:r.collection_day_summer;const iv=winter?r.clect_int_winter:r.clect_int_summer;
    const nx=nextPickup(day,iv,now);
-   return `<div class="cart"><span class="bin" style="--c:${CART[c][0]}" aria-hidden="true"></span><div><b>${c} cart · ${CART[c][1]}</b>${nx?`<span class="nx">${nx.toDateString()===now.toDateString()?'Today':fmtD(nx)}</span>`:''}<div class="s">${esc(day||'?')}s, ${/every/i.test(iv||'')?'every week':'every second week'} (${esc(r.current_season||'')} schedule)</div></div></div>`}).filter(Boolean);
+   return `<div class="cart"><span class="bin" style="--c:${CART[c][0]}" aria-hidden="true"></span><div><b>${c} cart · ${CART[c][1]}</b>${nx?`<span class="nx">${nx.toDateString()===now.toDateString()?'Today':fmtD(nx)}</span>`:''}<div class="s">${esc(day||'?')}s, ${/every/i.test(iv||'')?'every week':'every second week'} (${esc(String(r.current_season||'').toLowerCase())} schedule)</div></div></div>`}).filter(Boolean);
   const r0=mine[0];
   el.innerHTML=`<p class="note" style="margin:0 0 10px">Schedule for <b>${esc(tc(addr))}</b>${exact.length||+r0.dist<25?'':` (closest address with City pickup, ${m2(+r0.dist)} away)`}${r0.community?' in '+esc(tc(r0.community)):''}.</p><div class="carts">${items.join('')||'<p>No cart schedule listed.</p>'}</div>
   <p class="note">Dates don't include statutory holiday changes; check the holiday schedule around holidays. ${r0.winter_end?`Winter schedule runs until ${new Date(r0.winter_end).toLocaleDateString(undefined,{month:'long',day:'numeric'})}.`:''}</p>

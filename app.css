@@ -106,6 +106,8 @@ button:disabled{opacity:.5;cursor:default}
  .plate-form{order:2;flex:1 0 100%}
  .wx{display:none}
  .home-pg .wx{display:flex;order:3;flex:1 0 100%;margin:4px 0 0;justify-content:flex-start;gap:4px 16px}
+ .abanner{padding-block:9px}.abanner .a{flex-wrap:nowrap;justify-content:space-between}.abanner span{display:none}
+ .home-pg .abanner .a{flex-wrap:wrap}.home-pg .abanner span{order:3;flex:1 0 100%;font-size:.875rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .top.bare{padding-bottom:10px}
  .page{padding-top:16px}
  h1{font-size:1.5rem}
@@ -212,7 +214,7 @@ dt{color:var(--mute);text-transform:capitalize}dd{margin:0;overflow-wrap:anywher
 .home-pg h1.is-addr{font-size:2rem}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;margin-bottom:30px}
 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-bottom:8px}.sh h2{margin:0;font-size:1.3125rem}.sh a{font-weight:600;font-size:.9375rem}
-.tally{margin:0 0 12px;color:var(--mute);font-size:.9375rem}.tally b{color:var(--ink)}.tally a{white-space:nowrap}
+.tally{margin:0 0 12px;color:var(--mute);font-size:.9375rem}.tally b{color:var(--ink)}.rows[hidden]{display:none}
 .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:.875rem}
 .ans{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:clip}
 .ans a{display:grid;grid-template-columns:24px minmax(0,1fr) 18px;gap:0 14px;align-items:center;padding:11px 14px 12px 17px;border-top:1px solid var(--line);color:inherit;text-decoration:none;transition:background .15s}

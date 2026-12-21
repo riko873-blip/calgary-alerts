@@ -14,7 +14,7 @@ async function whatsNew(p,id){
  const failed=[];const all=(await Promise.all(NEAR.map(s=>load(s,[p.lat,p.lon],RADIUS,DAYS,()=>id!==run).catch(()=>{failed.push(s.label.toLowerCase());return[]})))).flat();
  if(id!==run)return;
  const n=NEAR.map(s=>[s,all.filter(i=>i.src===s).length]).filter(x=>x[1]);
- $('tally').innerHTML=(all.length?`<b>${all.length}</b> notice${all.length>1?'s':''} within 1 km in the last 30 days: `+n.map(([s,c])=>`<a href="impacts.html?${new URLSearchParams({addr:p.label,radius:RADIUS,days:DAYS,show:s.key})}">${c} ${esc(c===1?s.label.toLowerCase().replace(/s$/,''):s.label.toLowerCase())}</a>`).join(', ')+'.':failed.length?'':'All quiet within 1 km in the last 30 days.')+(failed.length?` Could not load ${esc(failed.join(', '))}.`:'');
+ $('tally').innerHTML=(all.length?`<b>${all.length}</b> notice${all.length>1?'s':''} within 1 km in the last 30 days: `+n.map(([s,c])=>`<a href="impacts.html?${new URLSearchParams({addr:p.label,radius:RADIUS,days:DAYS,show:s.key})}">${c} ${esc(c===1?s.label.toLowerCase().replace(/s$/,''):s.label.toLowerCase())}</a>`).join(', ')+'.':failed.length?'':`No traffic incidents, detours or development notices within 1 km in the last 30 days. <a href="impacts.html?${new URLSearchParams({addr:p.label,radius:RADIUS,days:DAYS})}">Community Impacts</a> also has building permits and 311 requests.`)+(failed.length?` Could not load ${esc(failed.join(', '))}.`:'');
  // Traffic and detours affect people today, so they come first; then the newest of everything else.
  const now=k=>k==='traffic'||k==='detour';
  all.sort((a,b)=>now(b.src.key)-now(a.src.key)||(b.date||0)-(a.date||0));
@@ -69,7 +69,7 @@ fetch('api/news').then(r=>r.json()).then(j=>{if(!j.items?.length)throw 0;
  .catch(()=>{$('heads').innerHTML='<li>City news could not be loaded right now.</li>'});
 
 function go(p){
- const id=++run;$('start').hidden=true;$('two').hidden=false;$('status').hidden=true;
+ const id=++run;$('start').hidden=true;$('two').hidden=false;$('status').textContent='';
  $('h1').textContent=p.label;$('h1').classList.add('is-addr');$('lede').textContent='Calgary';
  $('allNew').href='impacts.html?'+new URLSearchParams({addr:p.label,radius:RADIUS,days:DAYS});
  const comm=Q('surr-xmvs',{$select:'name,comm_code',$where:inside(p),$limit:1}).then(r=>r[0]).catch(()=>null);

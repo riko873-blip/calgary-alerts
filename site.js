@@ -50,12 +50,15 @@ async function conditions(){
  if(W?.current?.title){const cond=(W.current.summary.match(/Condition:\s*([^:]+?)(?:\s+[A-Z][a-z]+:|$)/)||[])[1]||'';t.push(a(FC,esc(W.current.title.replace(/^Current Conditions:\s*/i,'').replace(/^-/,'−'))+' '+esc(cond)))}
  const aq=A?Math.round(A.aqhi):null;
  if(A){const [lab,col]=AQ(aq);t.push(a('https://weather.gc.ca/airquality/pages/abaq-002_e.html',`<span class="aq" style="--c:${col}">${aq}</span>Air Quality: ${lab} Risk`))}
- const warns=W?.warnings||[];
+ // Environment Canada can list one warning twice ("Snowfall warning" and "YELLOW WARNING - SNOWFALL"); keep the first.
+ const seen=new Set(),warns=(W?.warnings||[]).filter(w=>{const k=(w.title.toLowerCase().replace(/,\s*calgary$/,'').match(/[a-z]+/g)||[]).filter(x=>!/^(yellow|orange|red|in|effect)$/.test(x)).sort().join(' ');return !seen.has(k)&&seen.add(k)})
+  .map(w=>({...w,title:/[a-z]/.test(w.title)?w.title:w.title.charAt(0)+w.title.slice(1).toLowerCase()}));
+ const cut=s=>s.length<=160?s:s.slice(0,160).replace(/\s+\S*$/,'')+'…';
  if(W)t.push(a(warns[0]?.link||FC,warns.length?`<span class="on">${warns.length>1?warns.length+' Weather Warnings':esc(warns[0].title.replace(/,\s*Calgary$/i,''))}</span>`:'No Weather Warnings'));
  const fb=j.fireban,on=fb&&!/^no\b|lifted|not in effect|^DEBUG/i.test(fb);
  t.push(a(FB,on?`<span class="on">${/ban/i.test(fb)?'Fire Ban':/restriction/i.test(fb)?'Fire Restriction':'Fire Advisory'}</span>`:fb&&!/^DEBUG/.test(fb)?'No Fire Ban':'Check Fire Ban Status'));
  if(el)el.innerHTML=t.join('');
- for(const w of warns)ban.push(`<div class="a"><b>${esc(w.title)}</b><span>${esc((w.summary||'').slice(0,160))}</span>${w.link?`<a class="ext" href="${esc(w.link)}" target="_blank" rel="noopener">Details</a>`:''}</div>`);
+ for(const w of warns)ban.push(`<div class="a"><b>${esc(w.title)}</b><span>${esc(cut(w.summary||''))}</span>${w.link?`<a class="ext" href="${esc(w.link)}" target="_blank" rel="noopener">Details</a>`:''}</div>`);
  if(on)ban.push(`<div class="a"><b>${esc(fb)}</b><a class="ext" href="${FB}" target="_blank" rel="noopener">Details</a></div>`);
  if(A&&aq>=7)ban.push(`<div class="a"><b>Air quality: ${AQ(aq)[0].toLowerCase()} risk (AQHI ${aq})</b><span>Consider reducing strenuous activity outdoors.</span></div>`);
  const b=document.getElementById('alertBanner');if(b&&ban.length){b.innerHTML=ban.join('');b.hidden=false}}
