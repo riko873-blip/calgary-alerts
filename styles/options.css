@@ -26,7 +26,7 @@ body.styled{padding-top:46px}
 --plate:light-dark(#2d2a78,#2d2a78);--lit:#ffb84d;--link:light-dark(#3a34b8,#b9b5ff);--bar:light-dark(#a9a6dd,#57539a);--ring:light-dark(#2d2a78,#ffb84d);--r:14px}
 [data-style=tiles] body{font-family:Onest,system-ui,sans-serif;letter-spacing:-.006em}
 [data-style=tiles] .sbox{min-height:58px;border-radius:29px;box-shadow:none;padding-right:8px}
-[data-style=tiles] .sbox input{min-height:58px;padding-left:22px}
+[data-style=tiles] .sbox input{min-height:58px;padding:0 0 0 20px;font-size:1.0625rem}
 [data-style=tiles] .sbox button{border-radius:50%}
 [data-style=tiles] .home{background:#2d2a78;border-color:#ffb84d}
 [data-style=tiles] :is(.card,.rows,#map,.start,.empty){border-radius:22px;border-color:transparent}
