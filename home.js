@@ -20,7 +20,6 @@ async function whatsNew(p,id){
  all.sort((a,b)=>now(b.src.key)-now(a.src.key)||(b.date||0)-(a.date||0));
  const live=all.filter(i=>now(i.src.key)).slice(0,3),rest=all.filter(i=>!now(i.src.key)).slice(0,6-live.length);
  $('new').hidden=!all.length;
- document.dispatchEvent(new CustomEvent('yyc:near',{detail:{p,items:all}}));
  $('new').innerHTML=[...live,...rest].map(i=>`<li style="--c:${i.src.color}"><span class="tile">${icon(i.src.icon)}</span><div class="b"><div class="t">${esc(i.title||'Untitled')}</div><div class="meta"><span class="k">${esc(i.src.label)}</span><span>${km(i.d)} away</span>${i.date?`<span>${esc(ago(i.date))}</span>`:''}</div>${i.sub?`<div class="s clip">${esc(i.sub)}</div>`:''}</div></li>`).join('');
 }
 
@@ -66,8 +65,7 @@ function lookup(p,id,comm){
 
 // ---------- city news ----------
 fetch('api/news').then(r=>r.json()).then(j=>{if(!j.items?.length)throw 0;
- $('heads').innerHTML=j.items.slice(0,4).map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><span>${new Date(n.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('');
- document.dispatchEvent(new CustomEvent('yyc:news',{detail:j.items}))})
+ $('heads').innerHTML=j.items.slice(0,4).map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><span>${new Date(n.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')})
  .catch(()=>{$('heads').innerHTML='<li>City news could not be loaded right now.</li>'});
 
 function go(p){

@@ -6,17 +6,16 @@
 <title>Local Property Assessments · Calgary</title>
 <meta name="description" content="See City-assessed values and year-over-year changes for properties around a Calgary address.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eeeefb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14132b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="styles/options.css">
 <style>
 .kp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:center;margin-bottom:18px}.kp .stat{margin:0}.kp .note{grid-column:1/-1}
 .hist{display:flex;align-items:flex-end;gap:2px;height:60px;width:260px}.hist i{flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:2px}.hist i.on{background:var(--accent)}
@@ -30,7 +29,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.me td{background
 @media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.mapc{order:-1}#map{height:36vh}.tb{height:auto}.scroll{max-height:75vh}}
 @media(max-width:700px){.kp{grid-template-columns:1fr}.hist,.histl{width:100%}.stat{grid-template-columns:1fr 1fr;gap:12px}.stat .v{font-size:1.25rem}th,td{padding:9px 8px}th{padding:0}th button{padding:0 8px}.tabsr{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none}.tabsr button{white-space:nowrap}}
 </style>
-<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
@@ -125,7 +123,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a=$('addr').
 
 async function go(c){st.center=c;const run=st.run=(st.run||0)+1;
  home&&home.remove();ring&&ring.remove();layer.clearLayers();
- home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(map);
+ home=L.circleMarker(c,{radius:8,color:'#fff',weight:3,fillColor:'#2d2a78',fillOpacity:1}).addTo(map);
  $('status').textContent='Finding the community for '+st.label+'…';
  try{
   const cm=(await q('surr-xmvs',{$select:'name,comm_code,multipolygon',$where:`intersects(multipolygon, 'POINT (${c[1]} ${c[0]})')`,$limit:1}))[0];

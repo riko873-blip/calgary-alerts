@@ -6,16 +6,15 @@
 <title>Live Events · Calgary</title>
 <meta name="description" content="What's on across Calgary: City, downtown, campus and ticketed events by community, type and date, with search.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eeeefb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14132b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="styles/options.css">
 <style>
 .fbar{position:sticky;top:0;z-index:500;background:var(--bg);margin:0 calc(var(--gut)*-1) 10px;padding:8px var(--gut)}
 .fbar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -25,7 +24,7 @@
 .dd>summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 4px;flex:none}
 .dd>summary .lb{color:var(--mute);font-weight:500}
 .tag{background:var(--tint);border-radius:6px;padding:1px 9px;overflow:hidden;text-overflow:ellipsis}
-.pop{position:absolute;top:calc(100% + 6px);left:0;width:min(370px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #0a1e1940;padding:10px;z-index:600}
+.pop{position:absolute;top:calc(100% + 6px);left:0;width:min(370px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #1f1c4f40;padding:10px;z-index:600}
 .pop input{width:100%;margin-bottom:6px}
 .qv{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.qv button{font-size:.875rem;padding:0 11px}
 .opts{max-height:320px;overflow:auto}
@@ -50,7 +49,6 @@
 .hint{color:var(--mute);margin:8px}
 @media(max-width:700px){.fbar{position:static}.dd{position:static;flex:1 1 calc(50% - 4px)}.dd>summary{justify-content:space-between;overflow:hidden}.dd>summary .lb{display:none}.fbar .in{position:relative}.pop{left:0;right:0;width:auto;top:50px}.seg{flex:1 0 100%;flex-wrap:wrap;gap:6px;border:0;background:none;overflow:visible;border-radius:0}.seg button{flex:1 0 30%;padding:0 8px;border:1px solid var(--edge);border-radius:var(--r)}.seg button:last-child{border-right:1px solid var(--edge)}}
 </style>
-<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>

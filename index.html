@@ -8,17 +8,15 @@
 <script>/* Older shared links and bookmarks to Community Impacts used this address */
 if(/[?&](radius|days|show)=/.test(location.search))location.replace('impacts.html'+location.search)</script>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eeeefb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14132b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="styles/options.css">
-<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
@@ -59,9 +57,9 @@ if(/[?&](radius|days|show)=/.test(location.search))location.replace('impacts.htm
  <div class="start" id="start"><p>Type a street address in the box above and pick it from the list. Star it to open here every time.</p><button type="button" id="me"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#locate"/></svg>Use My Location</button></div>
  <p class="status" id="status" aria-live="polite" hidden></p>
  <div class="two" id="two" hidden>
+  <section aria-labelledby="hl"><h2 id="hl" class="vh">Look It Up</h2><div class="ans" id="ans"></div></section>
   <section aria-labelledby="hn"><div class="sh"><h2 id="hn">New Near You</h2><a id="allNew" href="impacts.html">See All On The Map</a></div>
    <p class="tally" id="tally"></p><ol class="rows" id="new"></ol></section>
-  <section aria-labelledby="hl"><div class="sh"><h2 id="hl">Look It Up</h2></div><div class="ans" id="ans"></div></section>
  </div>
  <section class="nw" aria-labelledby="hc"><div class="sh"><h2 id="hc">City News</h2><a href="news.html">See All City News</a></div><ol class="heads" id="heads"><li><span class="sk"></span></li></ol></section>
 </main>

@@ -6,17 +6,16 @@
 <title>My Street City Services · Calgary</title>
 <meta name="description" content="Garbage, recycling and compost pickup days, snow route and street cleaning info, and nearby Calgary Transit stops with live departures for any Calgary address.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eeeefb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14132b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="styles/options.css">
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px;align-items:start}
 .carts{display:grid}
@@ -34,7 +33,6 @@
 .live{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;color:var(--mute);font-weight:500}.live i{width:8px;height:8px;border-radius:50%;background:var(--good)}
 .sweep{list-style:none;padding:0;margin:6px 0 0;font-size:.9375rem}.sweep li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:7px 0}.sweep li:first-child{border:0}
 </style>
-<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
@@ -187,7 +185,7 @@ async function transit(p,id){
   const rr=await YYC.soda('pm3p-838w',{$select:'teleride_number,route_short_name,route_long_name',$where:`teleride_number in (${ids.join(',')})`,$limit:300}).catch(()=>[]);
   const routes={};for(const r of rr)(routes[r.teleride_number]??=new Map()).set(r.route_short_name,r.route_long_name);
   tState={p,stops,routes,ids:new Set(ids),deps:null,id};
-  layer.clearLayers();L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(layer);
+  layer.clearLayers();L.circleMarker([p.lat,p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2d2a78',fillOpacity:1}).addTo(layer);
   const b=[[p.lat,p.lon]];for(const s of stops){const c=s.point?.coordinates;if(!c)continue;b.push([c[1],c[0]]);L.circleMarker([c[1],c[0]],{radius:7,color:'#fff',weight:2,fillColor:/lrt|station/i.test(s.stop_name)?'#b3261e':'#0878b5',fillOpacity:1}).bindPopup(`<b>${esc(s.stop_name)}</b><br>Stop ${esc(s.teleride_number)}`).addTo(layer)}
   map.fitBounds(b,{padding:[20,20],maxZoom:17});
   drawTransit();await live(id);

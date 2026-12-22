@@ -6,17 +6,16 @@
 <title>Local Amenities · Calgary</title>
 <meta name="description" content="Schools, parks, playgrounds, off-leash areas, outdoor rinks, recreation centres, pools, libraries and more near any Calgary address.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f7d038" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#102b25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eeeefb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14132b" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/icons/favicon-48.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Community YYC">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="styles/options.css">
 <style>
 .filters{margin-bottom:8px}
 .lay{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}.lay>div:first-child{order:2;position:sticky;top:16px}
@@ -31,7 +30,6 @@ button.t{border:0;background:none;padding:0;min-height:0;font-size:1rem;font-wei
 @media(max-width:999px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:first-child{order:0;position:static}
 .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:32px 16px 6px;scrollbar-width:none;position:relative}.chips .selhint{position:absolute;top:0;left:16px;width:calc(100vw - 32px)}}
 </style>
-<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>
@@ -126,7 +124,7 @@ function render(){
  YYC_CHIPS($('chips'),CATS.map(c=>({k:c.k,c:c.c,n:st.errs[c.k]?'!':(st.items[c.k]?.length??'')})),SEL,()=>{try{localStorage.setItem('yycAmenSel',JSON.stringify([...SEL]))}catch(e){}render()});
  layer.clearLayers();if(!st.p)return;
  L.circle([st.p.lat,st.p.lon],{radius:r,className:'ringp',weight:2,fillOpacity:.04,interactive:false}).addTo(layer);
- L.circleMarker([st.p.lat,st.p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#12503f',fillOpacity:1}).addTo(layer);
+ L.circleMarker([st.p.lat,st.p.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2d2a78',fillOpacity:1}).addTo(layer);
  let html='',n=0;
  for(const c of CATS){if(!on(c.k))continue;const its=st.items[c.k];if(!its)continue;
   its.forEach((it,i)=>{const id=c.k+i;
