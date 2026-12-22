@@ -15,7 +15,7 @@ function choose(k){const was=get('yycStyle')||'canola';if(k===was)return;
  set('yycStyle',k)}
 const u=new URL(location.href),want=u.searchParams.get('style');
 const mode=u.searchParams.get('mode');
-if(want||mode){if(ST.some(s=>s[0]===want))choose(want);if(mode==='dark'||mode==='light')set('yycTheme',mode);u.searchParams.delete('style');u.searchParams.delete('mode');history.replaceState(null,'',u)}
+if(want||mode){if(ST.some(s=>s[0]===want))choose(want);if(mode==='dark'||mode==='light'){set('yycTheme',mode);set('yycThemeBefore',mode)}u.searchParams.delete('style');u.searchParams.delete('mode');history.replaceState(null,'',u)}
 const now=ST.find(s=>s[0]===get('yycStyle'))||ST[0],[key,,c1,c2,c3,light,dark]=now;
 if(key!=='canola')root.dataset.style=key;
 window.YYC_STYLE=key;
