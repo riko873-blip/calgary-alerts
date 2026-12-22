@@ -16,6 +16,7 @@
 <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="styles/options.css">
 <style>
 .lay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}.lay>div:last-child{position:sticky;top:16px}
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
@@ -30,6 +31,7 @@
 #map{height:min(calc(100vh - 160px),640px);position:relative;top:0}
 @media(max-width:1199px){.lay{grid-template-columns:minmax(0,1fr)}.lay>div:last-child{position:static}#map{height:44vh}}
 </style>
+<script src="styles/options.js"></script>
 <script src="default.js"></script>
 <script src="site.js"></script>
 <script src="autocomplete.js"></script>

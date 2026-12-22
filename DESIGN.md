@@ -12,3 +12,7 @@ How Community Info YYC looks and why. Tokens and parts live in `app.css`.
 - **Icons:** Lucide, in `icons/ui.svg`. Do not mix in emoji or text symbols.
 - **Motion:** only for state (sheet opening, highlight, loading).
 - **Not official:** never use City of Calgary logos or look like calgary.ca.
+
+## Style options being compared (temporary)
+
+`styles/options.js` and `styles/options.css` add a black bar for switching between this design (Canola) and four alternatives: Tiles, Paper, Board and Map. Once one is chosen, fold it into `app.css`, delete `styles/` and its two tags on every page, and rewrite this file. Never publish the bar on main.
