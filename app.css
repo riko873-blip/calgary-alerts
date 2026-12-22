@@ -58,8 +58,6 @@ button:disabled{opacity:.5;cursor:default}
  .top .brand{display:none}
 }
 
-@media(min-width:1300px){.wx{flex:none;flex-wrap:nowrap}}
-
 /* The address plate: every page starts from one address, and in Calgary an address needs its quadrant */
 .plate-form{flex:0 1 560px;margin:0}
 .sbox{position:relative;display:flex;align-items:center;background:var(--plate);color:var(--plate-ink);border-radius:29px;min-height:58px;padding:0 8px 0 0}
@@ -91,6 +89,9 @@ button:disabled{opacity:.5;cursor:default}
 .tools{display:flex;gap:4px}
 .tools button{background:transparent;border:0;color:inherit;min-width:42px;min-height:42px;padding:0;display:grid;place-items:center}
 .tools button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+/* The conditions take the room left beside the address and wrap when it is tight, so the buttons never leave the page */
+@media(min-width:1000px){.plate-form{flex:0 0 clamp(370px,29vw,560px)}.wx{flex:1 1 0;row-gap:6px}.tools{flex:none;margin-left:auto}}
+@media(min-width:1000px) and (max-width:1199px){.top:not(.bare){flex-wrap:wrap;row-gap:10px}.top:not(.bare) .plate-form{flex:1 1 380px;max-width:560px}.top:not(.bare) .wx{order:3;flex:1 0 100%;justify-content:flex-start}}
 .abanner{grid-area:alert;background:#a3211a;color:#fff;padding:12px 18px;margin:0 var(--gut) 6px;border-radius:20px;display:grid;gap:6px;position:relative}
 .abanner .a{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 .abanner a{color:#fff;font-weight:700}
